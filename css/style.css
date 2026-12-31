@@ -1142,6 +1142,102 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .editor-count { margin-left: auto; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
+/* 日记：文字 / 录音 双模式 */
+.diary-mode {
+  flex: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  margin: 0 0 10px; padding: 4px;
+  border-radius: 14px;
+  background: var(--seg-bg);
+  box-shadow: inset 0 1px 2px rgba(50, 35, 20, 0.06);
+}
+.diary-mode-btn {
+  height: 38px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 11px;
+  font-size: 13.5px; font-weight: 600; letter-spacing: 0.03em;
+  color: var(--ink-2);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.diary-mode-btn svg { width: 16px; height: 16px; }
+.diary-mode-btn.is-active {
+  background: var(--seg-active);
+  color: var(--accent-ink);
+  font-weight: 700;
+  box-shadow: var(--seg-shadow);
+}
+.diary-both-note {
+  flex: none;
+  margin: -2px 2px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.diary-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.diary-pane[hidden] { display: none !important; }
+.diary-pane--audio {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 14px 4px 8px;
+  text-align: center;
+  overflow-y: auto;
+}
+.rec-status { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.diary-pane--audio.is-recording .rec-status { color: var(--accent-ink); }
+.rec-timer {
+  margin-bottom: 14px;
+  font-size: 42px; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.rec-btn {
+  position: relative;
+  width: 78px; height: 78px;
+  display: grid; place-items: center;
+  margin: 4px 0 16px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 5px var(--surface), var(--shadow-soft);
+  transition: transform 0.12s ease;
+  --focus: var(--ink);
+}
+.rec-btn:active { transform: scale(0.96); }
+.rec-icon {
+  display: block;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--accent-grad);
+  transition: border-radius 0.2s ease, transform 0.2s ease;
+}
+.rec-btn.is-recording { background: var(--accent-soft); }
+.rec-btn.is-recording .rec-icon {
+  border-radius: 7px;
+  transform: scale(0.78);
+  animation: rec-pulse 1.1s ease-in-out infinite;
+}
+@keyframes rec-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(194, 71, 43, 0.35); }
+  50% { box-shadow: 0 0 0 10px rgba(194, 71, 43, 0); }
+}
+.rec-preview {
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 12px 12px 10px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.rec-audio { display: block; width: 100%; height: 40px; margin-bottom: 8px; }
+.rec-actions { display: flex; justify-content: center; gap: 8px; }
+.quick-chip--danger { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
+.rec-hint { max-width: 290px; margin: 0 auto; font-size: 12px; line-height: 1.65; color: var(--ink-2); }
+.diary-pane--audio .field-error { margin-top: 8px; text-align: center; }
+
+/* 日记卡片里的录音播放条 */
+.diary-audio-row { padding: 0 18px 16px 20px; margin-top: -6px; }
+.diary-audio { display: block; width: 100%; height: 40px; }
+.diary-text--voice { font-size: 14px; color: var(--ink-2); }
+
 /* ---------- 截图记账 ---------- */
 
 .ocr-block .field-label { color: var(--accent-ink); }

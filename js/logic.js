@@ -351,13 +351,21 @@
   }
 
   function pickDiary(d) {
-    return {
+    const out = {
       id: d.id,
       content: d.content,
       date: d.date,
       createdAt: d.createdAt,
       updatedAt: d.updatedAt
     };
+    if (d.audio && typeof d.audio.data === 'string' && d.audio.data) {
+      out.audio = {
+        mime: d.audio.mime,
+        data: d.audio.data,
+        duration: Number.isFinite(Number(d.audio.duration)) ? Number(d.audio.duration) : 0
+      };
+    }
+    return out;
   }
 
   function buildBackup(options) {
@@ -430,19 +438,39 @@
       if (diaryIds.has(raw.id)) return fail('备份文件中有重复的日记编号，无法导入。');
       if (typeof raw.content !== 'string') return fail('第 ' + n + ' 篇日记的内容无效。');
       const content = raw.content.replace(/\r\n/g, '\n').trim();
-      if (!content || content.length > DIARY_MAX_LEN) return fail('第 ' + n + ' 篇日记的内容为空或过长。');
+      if (content.length > DIARY_MAX_LEN) return fail('第 ' + n + ' 篇日记的文字内容过长。');
+      let audio = null;
+      if (raw.audio != null) {
+        if (typeof raw.audio !== 'object' || Array.isArray(raw.audio)) return fail('第 ' + n + ' 篇日记的录音无效。');
+        if (typeof raw.audio.mime !== 'string' || !/^audio\/[a-z0-9.+-]+$/i.test(raw.audio.mime) || raw.audio.mime.length > 60) {
+          return fail('第 ' + n + ' 篇日记的录音格式无效。');
+        }
+        if (typeof raw.audio.data !== 'string' || raw.audio.data.length < 8 || raw.audio.data.length > 40000000 ||
+            !/^[A-Za-z0-9+/]+={0,2}$/.test(raw.audio.data)) {
+          return fail('第 ' + n + ' 篇日记的录音数据无效。');
+        }
+        const dur = Number(raw.audio.duration);
+        audio = {
+          mime: raw.audio.mime,
+          data: raw.audio.data,
+          duration: Number.isFinite(dur) && dur >= 0 ? Math.round(dur * 100) / 100 : 0
+        };
+      }
+      if (!content && !audio) return fail('第 ' + n + ' 篇日记的内容为空或过长。');
       const createdAt = Number(raw.createdAt);
       if (!Number.isFinite(createdAt) || createdAt <= 0) return fail('第 ' + n + ' 篇日记的创建时间无效。');
       const updatedAt = Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : createdAt;
       const date = isValidDateStr(raw.date) ? raw.date : dateStrFromTimestamp(createdAt);
       diaryIds.add(raw.id);
-      diaries.push({
+      const diary = {
         id: raw.id,
         content: content,
         date: date,
         createdAt: createdAt,
         updatedAt: updatedAt
-      });
+      };
+      if (audio) diary.audio = audio;
+      diaries.push(diary);
     }
 
     const exportedAtMs = typeof obj.exportedAt === 'string' ? Date.parse(obj.exportedAt) : NaN;

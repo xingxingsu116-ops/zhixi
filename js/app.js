@@ -260,14 +260,18 @@
     });
 
     state.diaries = (results[1] || []).filter(function (d) {
-      return d && typeof d.id === 'string' && typeof d.content === 'string' && d.content.trim() &&
-        Number.isFinite(Number(d.createdAt));
+      if (!d || typeof d.id !== 'string' || !Number.isFinite(Number(d.createdAt))) return false;
+      const content = typeof d.content === 'string' ? d.content : '';
+      return !!(content.trim() || normalizeDiaryAudio(d.audio));
     }).map(function (d) {
       const createdAt = Number(d.createdAt);
       return {
-        id: d.id, content: d.content, createdAt: createdAt,
+        id: d.id,
+        content: typeof d.content === 'string' ? d.content : '',
+        createdAt: createdAt,
         updatedAt: Number.isFinite(Number(d.updatedAt)) ? Number(d.updatedAt) : createdAt,
-        date: L.isValidDateStr(d.date) ? d.date : L.dateStrFromTimestamp(createdAt)
+        date: L.isValidDateStr(d.date) ? d.date : L.dateStrFromTimestamp(createdAt),
+        audio: normalizeDiaryAudio(d.audio)
       };
     });
 
@@ -679,15 +683,25 @@
     if (list.length) {
       body = '<div class="diary-list">' + list.map(function (d) {
         const edited = Number(d.updatedAt) > Number(d.createdAt);
+        const audio = normalizeDiaryAudio(d.audio);
+        const hasText = !!(d.content && d.content.trim());
+        const audioRow = audio
+          ? '<div class="diary-audio-row"><audio class="diary-audio" controls preload="metadata" src="data:' + audio.mime + ';base64,' + audio.data + '"></audio></div>'
+          : '';
+        const textBlock = hasText
+          ? '<span class="diary-text">' + escapeHtml(d.content) + '</span>'
+          : '<span class="diary-text diary-text--voice">语音日记' + (audio ? ' · ' + formatDuration(audio.duration) : '') + '</span>';
         return '<article class="diary-card">' +
           '<button class="diary-card-btn" type="button" data-action="edit-diary" data-id="' + escapeHtml(d.id) + '">' +
             '<span class="diary-meta">' +
               '<span class="diary-stamp">' + L.formatDateTime(d.createdAt) + '</span>' +
               (edited ? '<span class="diary-edited">已编辑</span>' : '') +
+              (audio && hasText ? '<span class="diary-edited">含录音</span>' : '') +
               '<span class="diary-edit-hint">' + ICONS.pen + '<span>编辑</span></span>' +
             '</span>' +
-            '<span class="diary-text">' + escapeHtml(d.content) + '</span>' +
+            textBlock +
           '</button>' +
+          audioRow +
         '</article>';
       }).join('') + '</div>' +
       '<button class="fab" type="button" data-action="new-diary">' + ICONS.pen + '<span>写日记</span></button>';
@@ -795,6 +809,9 @@
     if (activeSheet.type === 'backup') {
       closeSheet(true);
       return;
+    }
+    if (sheetDraft && typeof sheetDraft.beforeClose === 'function') {
+      try { sheetDraft.beforeClose(); } catch (err) { /* ignore */ }
     }
     if (sheetDraft && sheetDraft.dirty) {
       openDialog({
@@ -1313,14 +1330,67 @@
    * 日记面板
    * ============================================================ */
 
+  const REC_MAX_SECONDS = 300;
+
+  function normalizeDiaryAudio(a) {
+    if (!a || typeof a !== 'object') return null;
+    if (typeof a.data !== 'string' || !a.data || typeof a.mime !== 'string' || !/^audio\/[a-z0-9.+-]+$/i.test(a.mime)) return null;
+    const dur = Number(a.duration);
+    return { mime: a.mime, data: a.data, duration: Number.isFinite(dur) && dur >= 0 ? dur : 0 };
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        const s = String(reader.result || '');
+        const i = s.indexOf(',');
+        resolve(i >= 0 ? s.slice(i + 1) : s);
+      };
+      reader.onerror = function () { reject(new Error('录音读取失败')); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function pickRecorderMime() {
+    const list = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+    if (typeof window.MediaRecorder !== 'undefined' && typeof window.MediaRecorder.isTypeSupported === 'function') {
+      for (let i = 0; i < list.length; i++) {
+        try { if (window.MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (err) { /* ignore */ }
+      }
+    }
+    return '';
+  }
+
+  function friendlyMicError(err) {
+    const name = err && err.name ? err.name : '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') return '麦克风权限被拒绝。请到 iPhone「设置 → 隐私与安全性 → 麦克风」里允许朝夕记使用麦克风后再试。';
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return '没有检测到可用的麦克风。';
+    if (name === 'NotReadableError' || name === 'TrackStartError') return '麦克风正被其他应用占用，请关掉占用麦克风的应用后再试。';
+    return '无法开始录音，请重试。';
+  }
+
   function openDiarySheet(diary) {
     if (activeSheet) return;
     const editing = !!diary;
     lastFocusedBeforeSheet = document.activeElement;
+    const initialAudio = editing ? normalizeDiaryAudio(diary.audio) : null;
+    const initialContent = editing ? (diary.content || '') : '';
+    const startMode = (initialAudio && !initialContent.trim()) ? 'audio' : 'text';
+    const recState = { recorder: null, stream: null, chunks: [], timer: null, startedAt: 0, recording: false, mime: '', token: 0 };
+
     sheetDraft = {
       type: 'diary',
       diaryId: editing ? diary.id : null,
-      dirty: false
+      dirty: false,
+      audio: initialAudio,
+      mode: 'text',
+      beforeClose: function () { if (recState.recording) stopRecording(); }
     };
 
     const edited = editing && Number(diary.updatedAt) > Number(diary.createdAt);
@@ -1335,8 +1405,29 @@
         '<button class="sheet-close" type="button" data-action="sheet-close" aria-label="关闭">' + ICONS.close + '</button>' +
       '</div>' +
       '<div class="sheet-body sheet-body--editor">' +
-        '<textarea class="diary-editor" id="diaryText" maxlength="' + DIARY_MAX_LEN + '" placeholder="今天发生了什么？想到了什么？&#10;点这里，用键盘上的话筒说出来…" aria-label="日记内容" aria-describedby="diaryError" enterkeyhint="enter">' + escapeHtml(editing ? diary.content : '') + '</textarea>' +
-        '<div class="editor-foot-meta"><p class="field-error" id="diaryError" hidden></p><span class="editor-count" id="diaryCount">0 字</span></div>' +
+        '<div class="diary-mode" role="tablist" aria-label="记录方式">' +
+          '<button class="diary-mode-btn is-active" type="button" role="tab" aria-selected="true" data-dmode="text">' + ICONS.pen + '<span>文字</span></button>' +
+          '<button class="diary-mode-btn" type="button" role="tab" aria-selected="false" data-dmode="audio">' + ICONS.mic + '<span>录音</span></button>' +
+        '</div>' +
+        '<p class="diary-both-note" id="diaryBothNote" hidden>本条日记会同时保存文字和录音</p>' +
+        '<div class="diary-pane diary-pane--text" id="diaryTextPane">' +
+          '<textarea class="diary-editor" id="diaryText" maxlength="' + DIARY_MAX_LEN + '" placeholder="今天发生了什么？想到了什么？&#10;直接打字，或点这里后用键盘上的话筒说；也可以切到「录音」录一段语音…" aria-label="日记内容" aria-describedby="diaryError" enterkeyhint="enter">' + escapeHtml(initialContent) + '</textarea>' +
+          '<div class="editor-foot-meta"><p class="field-error" id="diaryError" hidden></p><span class="editor-count" id="diaryCount">0 字</span></div>' +
+        '</div>' +
+        '<div class="diary-pane diary-pane--audio" id="diaryAudioPane" hidden>' +
+          '<p class="rec-status" id="recStatus">点下面的按钮开始录音</p>' +
+          '<div class="rec-timer" id="recTimer">00:00</div>' +
+          '<button class="rec-btn" type="button" id="recBtn" aria-label="开始录音"><span class="rec-icon" aria-hidden="true"></span></button>' +
+          '<div class="rec-preview" id="recPreview" hidden>' +
+            '<audio class="rec-audio" id="recAudio" controls preload="metadata"></audio>' +
+            '<div class="rec-actions">' +
+              '<button class="quick-chip" type="button" id="recReplaceBtn">重录</button>' +
+              '<button class="quick-chip quick-chip--danger" type="button" id="recDeleteBtn">删除录音</button>' +
+            '</div>' +
+          '</div>' +
+          '<p class="rec-hint" id="recHint">像语音备忘录一样录音，可回放、重录或删除；录音只保存在这台手机上。录音不会自动转成文字，需要文字时切到「文字」用键盘话筒或打字。</p>' +
+          '<p class="field-error" id="recError" hidden></p>' +
+        '</div>' +
       '</div>' +
       '<div class="sheet-foot">' +
         (editing ? '<button class="btn btn-danger-ghost" type="button" data-action="sheet-delete-diary">' + ICONS.trash + '<span>删除</span></button>' : '') +
@@ -1344,20 +1435,221 @@
       '</div>' +
     '</section>';
 
-    const overlay = createSheet(html, { type: 'diary' });
+    const overlay = createSheet(html, {
+      type: 'diary',
+      cleanupExtra: function () { hardStopRecorder(); }
+    });
     const ta = overlay.querySelector('#diaryText');
     const count = overlay.querySelector('#diaryCount');
     const errEl = overlay.querySelector('#diaryError');
+    const recErr = overlay.querySelector('#recError');
     const saveBtn = overlay.querySelector('#saveDiaryBtn');
+    const textPane = overlay.querySelector('#diaryTextPane');
+    const audioPane = overlay.querySelector('#diaryAudioPane');
+    const bothNote = overlay.querySelector('#diaryBothNote');
+    const modeBtns = Array.from(overlay.querySelectorAll('.diary-mode-btn'));
+    const recBtn = overlay.querySelector('#recBtn');
+    const recPreview = overlay.querySelector('#recPreview');
+    const recAudio = overlay.querySelector('#recAudio');
+    const recStatus = overlay.querySelector('#recStatus');
+    const recTimer = overlay.querySelector('#recTimer');
+    const recReplaceBtn = overlay.querySelector('#recReplaceBtn');
+    const recDeleteBtn = overlay.querySelector('#recDeleteBtn');
 
+    function clearErrors() {
+      errEl.hidden = true; errEl.textContent = '';
+      recErr.hidden = true; recErr.textContent = '';
+    }
+    function showError(msg) {
+      const target = sheetDraft.mode === 'audio' ? recErr : errEl;
+      errEl.hidden = true; recErr.hidden = true;
+      target.textContent = msg;
+      target.hidden = false;
+    }
     function updateCount() { count.textContent = ta.value.length + ' 字'; }
-    updateCount();
+    function updateBothNote() {
+      bothNote.hidden = !(normalizeDiaryAudio(sheetDraft.audio) && ta.value.trim());
+    }
 
+    function setMode(mode) {
+      if (mode !== 'text' && mode !== 'audio') return;
+      if (recState.recording) stopRecording();
+      sheetDraft.mode = mode;
+      textPane.hidden = mode !== 'text';
+      audioPane.hidden = mode !== 'audio';
+      modeBtns.forEach(function (b) {
+        const on = b.dataset.dmode === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      clearErrors();
+    }
+
+    function updateRecUi() {
+      const audio = normalizeDiaryAudio(sheetDraft.audio);
+      if (recState.recording) {
+        audioPane.classList.add('is-recording');
+        recBtn.classList.add('is-recording');
+        recBtn.setAttribute('aria-label', '停止录音');
+        recBtn.hidden = false;
+        recPreview.hidden = true;
+        recStatus.textContent = '正在录音… 再次点按钮停止（最长 5 分钟）';
+        recTimer.textContent = formatDuration((Date.now() - recState.startedAt) / 1000);
+      } else if (audio) {
+        audioPane.classList.remove('is-recording');
+        recBtn.classList.remove('is-recording');
+        recBtn.setAttribute('aria-label', '开始录音');
+        recBtn.hidden = true;
+        recPreview.hidden = false;
+        const src = 'data:' + audio.mime + ';base64,' + audio.data;
+        if (recAudio.getAttribute('src') !== src) recAudio.src = src;
+        recTimer.textContent = formatDuration(audio.duration);
+        recStatus.textContent = '录音已录好 · 时长 ' + formatDuration(audio.duration);
+      } else {
+        audioPane.classList.remove('is-recording');
+        recBtn.classList.remove('is-recording');
+        recBtn.setAttribute('aria-label', '开始录音');
+        recBtn.hidden = false;
+        recPreview.hidden = true;
+        recTimer.textContent = '00:00';
+        recStatus.textContent = '点下面的按钮开始录音';
+        if (recAudio.getAttribute('src')) {
+          try { recAudio.pause(); recAudio.removeAttribute('src'); recAudio.load(); } catch (err) { /* ignore */ }
+        }
+      }
+      updateBothNote();
+    }
+
+    function hardStopRecorder() {
+      recState.token++;
+      if (recState.timer) { window.clearInterval(recState.timer); recState.timer = null; }
+      recState.recording = false;
+      if (recState.recorder) {
+        const mr = recState.recorder;
+        recState.recorder = null;
+        try { mr.onstop = null; mr.ondataavailable = null; mr.onerror = null; if (mr.state !== 'inactive') mr.stop(); } catch (err) { /* ignore */ }
+      }
+      if (recState.stream) {
+        try { recState.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+        recState.stream = null;
+      }
+      recState.chunks = [];
+      try { recAudio.pause(); recAudio.removeAttribute('src'); recAudio.load(); } catch (err) { /* ignore */ }
+    }
+
+    async function startRecording() {
+      if (recState.recording) return;
+      clearErrors();
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof window.MediaRecorder === 'undefined') {
+        showError('这台设备或浏览器不支持录音，请改用「文字」模式。');
+        return;
+      }
+      const token = ++recState.token;
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        if (token === recState.token) showError(friendlyMicError(err));
+        return;
+      }
+      if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing || sheetDraft.mode !== 'audio') {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+        return;
+      }
+      let recorder;
+      const preferred = pickRecorderMime();
+      try {
+        recorder = preferred ? new window.MediaRecorder(stream, { mimeType: preferred }) : new window.MediaRecorder(stream);
+      } catch (err) {
+        try { recorder = new window.MediaRecorder(stream); }
+        catch (err2) {
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+          showError('无法开始录音，请改用「文字」模式。');
+          return;
+        }
+      }
+      recState.stream = stream;
+      recState.recorder = recorder;
+      recState.chunks = [];
+      recState.mime = preferred || recorder.mimeType || '';
+      recState.startedAt = Date.now();
+      recState.recording = true;
+      recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) recState.chunks.push(ev.data); };
+      recorder.onerror = function () { showError('录音出现错误，请重试。'); stopRecording(); };
+      try { recorder.start(); }
+      catch (err) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+        recState.recording = false; recState.recorder = null; recState.stream = null;
+        showError('无法开始录音，请重试。');
+        return;
+      }
+      sheetDraft.dirty = true;
+      if (recState.timer) window.clearInterval(recState.timer);
+      recState.timer = window.setInterval(function () {
+        if (!recState.recording) return;
+        const sec = (Date.now() - recState.startedAt) / 1000;
+        recTimer.textContent = formatDuration(sec);
+        if (sec >= REC_MAX_SECONDS) stopRecording();
+      }, 200);
+      updateRecUi();
+    }
+
+    function stopRecording() {
+      if (!recState.recording || !recState.recorder) return Promise.resolve();
+      const recorder = recState.recorder;
+      const stream = recState.stream;
+      const token = recState.token;
+      recState.recording = false;
+      if (recState.timer) { window.clearInterval(recState.timer); recState.timer = null; }
+      recTimer.textContent = formatDuration((Date.now() - recState.startedAt) / 1000);
+      return new Promise(function (resolve) {
+        let done = false;
+        async function finalize() {
+          if (done) return;
+          done = true;
+          try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+          recState.recorder = null;
+          recState.stream = null;
+          if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing) { resolve(); return; }
+          const mime = String(recorder.mimeType || recState.mime || 'audio/mp4').split(';')[0] || 'audio/mp4';
+          const blob = new Blob(recState.chunks, { type: mime });
+          const duration = Math.max(1, Math.round((Date.now() - recState.startedAt) / 1000));
+          recState.chunks = [];
+          if (blob.size < 64) {
+            recTimer.textContent = '00:00';
+            updateRecUi();
+            showError('录音太短了，请再录一次。');
+            resolve();
+            return;
+          }
+          try {
+            const data = await blobToBase64(blob);
+            if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing) { resolve(); return; }
+            sheetDraft.audio = { mime: mime, data: data, duration: duration };
+            sheetDraft.dirty = true;
+            clearErrors();
+            updateRecUi();
+            resolve();
+          } catch (err) {
+            console.warn('录音处理失败：', err);
+            showError('录音处理失败，请重试。');
+            updateRecUi();
+            resolve();
+          }
+        }
+        recorder.onstop = finalize;
+        try { if (recorder.state !== 'inactive') recorder.stop(); else finalize(); } catch (err) { finalize(); }
+      });
+    }
+
+    sheetDraft.beforeSave = async function () { if (recState.recording) await stopRecording(); };
+
+    // —— 事件绑定 ——
     ta.addEventListener('input', function () {
       sheetDraft.dirty = true;
-      errEl.hidden = true;
-      errEl.textContent = '';
+      clearErrors();
       updateCount();
+      updateBothNote();
     });
     ta.addEventListener('keydown', function (ev) {
       if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
@@ -1365,37 +1657,99 @@
         saveDiaryFromForm();
       }
     });
-    saveBtn.addEventListener('click', saveDiaryFromForm);
+    saveBtn.addEventListener('click', function () { saveDiaryFromForm(); });
+    modeBtns.forEach(function (b) {
+      b.addEventListener('click', function () { setMode(b.dataset.dmode); });
+    });
+    recBtn.addEventListener('click', function () {
+      if (recState.recording) stopRecording();
+      else startRecording();
+    });
+    recReplaceBtn.addEventListener('click', function () {
+      if (recState.recording) return;
+      openDialog({
+        title: '重新录一段？',
+        message: '现有的这段录音会被新录音替换（保存日记后才生效）。',
+        confirmLabel: '重新录',
+        cancelLabel: '取消',
+        onConfirm: function () {
+          sheetDraft.audio = null;
+          sheetDraft.dirty = true;
+          clearErrors();
+          updateRecUi();
+          startRecording();
+        }
+      });
+    });
+    recDeleteBtn.addEventListener('click', function () {
+      if (recState.recording) return;
+      openDialog({
+        title: '删除这段录音？',
+        message: '录音会从这篇日记里移除（保存后生效）。',
+        confirmLabel: '删除',
+        cancelLabel: '取消',
+        danger: true,
+        onConfirm: function () {
+          sheetDraft.audio = null;
+          sheetDraft.dirty = true;
+          clearErrors();
+          updateRecUi();
+        }
+      });
+    });
+
+    updateCount();
+    updateRecUi();
+    if (startMode === 'audio') setMode('audio');
 
     if (!editing) {
-      try { ta.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      if (startMode === 'text') {
+        try { ta.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      }
     }
   }
 
-  function saveDiaryFromForm() {
+  async function saveDiaryFromForm() {
     if (!activeSheet || activeSheet.type !== 'diary' || !sheetDraft) return;
+    const draft = sheetDraft;
     const overlay = activeSheet.overlay;
     const ta = overlay.querySelector('#diaryText');
     const errEl = overlay.querySelector('#diaryError');
+    const recErr = overlay.querySelector('#recError');
     const saveBtn = overlay.querySelector('#saveDiaryBtn');
 
+    if (typeof draft.beforeSave === 'function') {
+      if (saveBtn) saveBtn.disabled = true;
+      try { await draft.beforeSave(); }
+      catch (err) { if (saveBtn) saveBtn.disabled = false; console.warn(err); }
+      if (!activeSheet || activeSheet.type !== 'diary' || sheetDraft !== draft) return;
+      if (saveBtn) saveBtn.disabled = false;
+    }
+
     const text = ta.value.replace(/\r\n/g, '\n').trim();
-    if (!text) {
-      errEl.textContent = '写点什么再保存吧。';
-      errEl.hidden = false;
-      try { ta.focus(); } catch (err) { /* ignore */ }
+    const audio = normalizeDiaryAudio(draft.audio);
+
+    function showSaveError(msg) {
+      errEl.hidden = true; recErr.hidden = true;
+      const target = draft.mode === 'audio' ? recErr : errEl;
+      target.textContent = msg;
+      target.hidden = false;
+    }
+
+    if (!text && !audio) {
+      showSaveError('写点什么，或录一段音再保存吧。');
+      if (draft.mode === 'text') { try { ta.focus(); } catch (err) { /* ignore */ } }
       return;
     }
     if (text.length > DIARY_MAX_LEN) {
-      errEl.textContent = '日记最多 ' + DIARY_MAX_LEN + ' 字，当前 ' + text.length + ' 字。';
-      errEl.hidden = false;
+      showSaveError('日记最多 ' + DIARY_MAX_LEN + ' 字，当前 ' + text.length + ' 字。');
       return;
     }
 
     if (saveBtn) saveBtn.disabled = true;
 
-    const isEdit = !!sheetDraft.diaryId;
-    const existing = isEdit ? findDiary(sheetDraft.diaryId) : null;
+    const isEdit = !!draft.diaryId;
+    const existing = isEdit ? findDiary(draft.diaryId) : null;
     const now = Date.now();
     const createdAt = existing ? existing.createdAt : now;
     const record = {
@@ -1403,23 +1757,24 @@
       content: text,
       date: L.dateStrFromTimestamp(createdAt),
       createdAt: createdAt,
-      updatedAt: now
+      updatedAt: now,
+      audio: audio
     };
 
-    idbPut('diaries', record).then(function () {
+    try {
+      await idbPut('diaries', record);
       upsertInArray(state.diaries, record);
       closeSheet(true);
       state.tab = 'diary';
       state.diaryDate = record.date;
       renderAll();
       showToast(isEdit ? '日记已更新' : '日记已保存');
-    }).catch(function (err) {
+    } catch (err) {
       console.error(err);
       if (saveBtn) saveBtn.disabled = false;
-      errEl.textContent = '保存失败，请重试。';
-      errEl.hidden = false;
+      showSaveError('保存失败，请重试。');
       showToast('保存失败，请重试');
-    });
+    }
   }
 
   function askDeleteDiary() {
@@ -1427,7 +1782,11 @@
     const id = sheetDraft.diaryId;
     const d = findDiary(id);
     if (!d) return;
-    const preview = d.content.length > 36 ? d.content.slice(0, 36).replace(/\s+/g, ' ') + '…' : d.content.replace(/\s+/g, ' ');
+    const audio = normalizeDiaryAudio(d.audio);
+    const textPreview = d.content
+      ? (d.content.length > 36 ? d.content.slice(0, 36).replace(/\s+/g, ' ') + '…' : d.content.replace(/\s+/g, ' '))
+      : '';
+    const preview = textPreview || (audio ? '语音日记 ' + formatDuration(audio.duration) : '');
     openDialog({
       title: '删除这篇日记？',
       message: '「' + preview + '」将被永久删除，无法恢复。',
@@ -1453,7 +1812,7 @@
    * ============================================================ */
 
   const OCR_VENDOR_BASE = 'vendor/tesseract/';
-  const OCR_CACHE_NAME = 'zhixi-v4'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
+  const OCR_CACHE_NAME = 'zhixi-v5'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
   const OCR_ASSET_FILES = [
     'tesseract.min.js',
     'worker.min.js',
