@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#26211C">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="朝夕记：只存在你手机里的记账与日记本，支持付款截图识别，离线也能用。">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="朝夕记">
+  <title>朝夕记 · 记账与日记</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-seal" aria-hidden="true">记</div>
+          <div class="brand-text">
+            <h1 id="pageTitle">记账</h1>
+            <p id="pageSubtitle">把每一笔，记得明明白白</p>
+          </div>
+        </div>
+        <button class="topbar-btn" id="backupBtn" type="button" data-action="open-backup" aria-label="数据备份">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3.5 5.5 6v5.2c0 4.1 2.7 7.4 6.5 9.3 3.8-1.9 6.5-5.2 6.5-9.3V6L12 3.5Z"/>
+            <path d="M12 8.2v5.2M9.6 11.2 12 13.6l2.4-2.4"/>
+          </svg>
+          <span class="alert-dot" id="backupDot" hidden></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      <div id="backupBanner" class="backup-banner" hidden></div>
+
+      <section id="ledgerView" class="view" aria-label="记账">
+        <div class="segmented" role="tablist" aria-label="记账视图切换">
+          <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-action="set-mode" data-mode="day">每日</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-action="set-mode" data-mode="week">周</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-action="set-mode" data-mode="month">月</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-action="set-mode" data-mode="year">年</button>
+        </div>
+        <div id="ledgerContent" class="view-body">
+          <div class="boot-card">
+            <p class="boot-text">正在翻开你的小本子…</p>
+            <div class="boot-line w40"></div>
+            <div class="boot-line w70"></div>
+            <div class="boot-line w55"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="diaryView" class="view" aria-label="日记" hidden>
+        <div id="diaryContent" class="view-body"></div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="主导航">
+      <div class="tabbar-inner">
+        <button class="tab-btn is-active" id="tabLedger" type="button" data-action="set-tab" data-tab="ledger" aria-current="page">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="3.5" width="14" height="17" rx="3"/>
+            <path d="M9 8h6M9 12h6M9 16h3.5"/>
+          </svg>
+          <span>记账</span>
+        </button>
+        <button class="tab-btn" id="tabDiary" type="button" data-action="set-tab" data-tab="diary">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 4.5c-6 .3-10.7 4.2-12.7 9.7L6 19l4.8-1.3C16.3 15.7 20.2 11 20 4.5Z"/>
+            <path d="M4.5 19.5 11 13"/>
+            <path d="M11.5 13H15"/>
+          </svg>
+          <span>日记</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="sheetRoot"></div>
+  <div id="dialogRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="importFile" accept=".json,application/json,text/plain" hidden>
+
+  <noscript>
+    <div class="noscript">需要开启 JavaScript 才能使用朝夕记。</div>
+  </noscript>
+
+  <script src="js/logic.js" defer></script>
+  <script src="js/parser.js" defer></script>
+  <script src="js/ocr.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
