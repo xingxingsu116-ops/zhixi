@@ -1399,6 +1399,37 @@
     return '无法开始录音，请重试。';
   }
 
+  /* 麦克风申请一次、整个应用使用期间复用：iPhone 上每次重新调用 getUserMedia 都可能再次弹权限，
+     所以第一次点「允许」后保留这条音频流，之后录音 / 重录直接复用它，不再重复申请。离开页面时自动释放。 */
+  let sharedMicStream = null;
+
+  function getSharedMicStream() {
+    if (sharedMicStream) {
+      let alive = false;
+      try { alive = sharedMicStream.getTracks().some(function (t) { return t.readyState === 'live'; }); } catch (err) { alive = false; }
+      if (alive) return Promise.resolve(sharedMicStream);
+      sharedMicStream = null;
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      sharedMicStream = stream;
+      try {
+        stream.getTracks().forEach(function (t) {
+          t.addEventListener('ended', function () { if (sharedMicStream === stream) sharedMicStream = null; });
+        });
+      } catch (err) { /* ignore */ }
+      return stream;
+    });
+  }
+
+  function releaseSharedMicStream() {
+    const s = sharedMicStream;
+    sharedMicStream = null;
+    if (s) { try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ } }
+  }
+
+  window.addEventListener('pagehide', releaseSharedMicStream);
+  window.addEventListener('beforeunload', releaseSharedMicStream);
+
   function openDiarySheet(diary) {
     if (activeSheet) return;
     const editing = !!diary;
@@ -1512,7 +1543,10 @@
       msg: '',
       pendingLive: '',     // 最近一次录音时同步听写到的文字，等用户点「转文字」再展示
       restartTimer: null,
-      watchdog: null
+      watchdog: null,
+      fallbackTimer: null,
+      onRecStarted: null,
+      playback: null       // 外放录音用的 Web Audio（避开 iOS 上 <audio> 播放后语音识别失灵的问题，还能把音量放大）
     };
 
     function getSpeechCtor() {
@@ -1550,16 +1584,106 @@
     function clearSpeechTimers() {
       if (speech.restartTimer) { window.clearTimeout(speech.restartTimer); speech.restartTimer = null; }
       if (speech.watchdog) { window.clearTimeout(speech.watchdog); speech.watchdog = null; }
+      if (speech.fallbackTimer) { window.clearTimeout(speech.fallbackTimer); speech.fallbackTimer = null; }
     }
 
     function detachRecognition(abort) {
       const rec = speech.rec;
       speech.rec = null;
       if (!rec) return;
-      try { rec.onresult = null; rec.onerror = null; rec.onend = null; } catch (err) { /* ignore */ }
+      try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.onstart = null; } catch (err) { /* ignore */ }
       try {
         if (abort) { if (typeof rec.abort === 'function') rec.abort(); else rec.stop(); }
       } catch (err) { try { rec.stop(); } catch (e) { /* ignore */ } }
+    }
+
+    function cleanupPlayback() {
+      const pb = speech.playback;
+      speech.playback = null;
+      if (!pb) return;
+      try { if (pb.source) { pb.source.onended = null; try { pb.source.stop(); } catch (e) { /* already ended */ } } } catch (err) { /* ignore */ }
+      try { if (pb.ctx && pb.ctx.state !== 'closed' && typeof pb.ctx.close === 'function') pb.ctx.close(); } catch (err) { /* ignore */ }
+    }
+
+    function base64ToArrayBuffer(b64) {
+      const bin = atob(String(b64 || ''));
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function decodeAudioBuffer(ctx, arrayBuffer) {
+      return new Promise(function (resolve, reject) {
+        let settled = false;
+        function ok(buf) { if (!settled) { settled = true; resolve(buf); } }
+        function bad(err) { if (!settled) { settled = true; reject(err || new Error('录音解码失败')); } }
+        try {
+          const p = ctx.decodeAudioData(arrayBuffer, ok, bad);
+          if (p && typeof p.then === 'function') p.then(ok, bad);
+        } catch (err) { bad(err); }
+      });
+    }
+
+    /** 用 Web Audio 外放录音（音量归一化放大，最多 4 倍；不用 <audio> 元素，避免 iOS 上语音识别在媒体元素播放后失灵） */
+    async function playRecordedForRecognition(token) {
+      if (token !== speech.token || !speech.converting) return;
+      const audio = normalizeDiaryAudio(sheetDraft && sheetDraft.audio);
+      if (!audio) { speech.error = 'play-failed'; finishReplay(token); return; }
+      const pb = speech.playback;
+      if (pb && pb.ctx && pb.ctx.state !== 'closed') {
+        try {
+          const buf = await decodeAudioBuffer(pb.ctx, base64ToArrayBuffer(audio.data));
+          if (token !== speech.token || !speech.converting) return;
+          if (speech.playback !== pb) return;
+          const source = pb.ctx.createBufferSource();
+          source.buffer = buf;
+          let peak = 0;
+          for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+            const chData = buf.getChannelData(ch);
+            for (let i = 0; i < chData.length; i += 16) {
+              const v = Math.abs(chData[i]);
+              if (v > peak) peak = v;
+            }
+          }
+          let gainValue = 1;
+          if (peak > 0.001) gainValue = Math.max(1, Math.min(4, 0.95 / peak));
+          const gain = pb.ctx.createGain();
+          gain.gain.value = gainValue;
+          source.connect(gain);
+          gain.connect(pb.ctx.destination);
+          pb.source = source;
+          pb.gain = gain;
+          source.onended = function () {
+            if (token !== speech.token || !speech.converting) return;
+            if (speech.replayActive) {
+              speech.replayActive = false;
+              stopReplayRecognition(token);
+            }
+          };
+          try { if (pb.ctx.state === 'suspended') await pb.ctx.resume(); } catch (err) { /* ignore */ }
+          if (token !== speech.token || !speech.converting || speech.playback !== pb) return;
+          source.start(0);
+          return;
+        } catch (err) {
+          console.warn('Web Audio 外放失败，改用播放器外放：', err);
+          cleanupPlayback();
+          if (token !== speech.token || !speech.converting) return;
+        }
+      }
+      // 兜底：没有 Web Audio 或解码失败时，用 <audio> 元素外放
+      if (!speech.playback) {
+        try { recAudio.pause(); recAudio.currentTime = 0; recAudio.volume = 1; } catch (err) { /* ignore */ }
+        let playResult = null;
+        try { playResult = recAudio.play(); } catch (err) { playResult = null; }
+        if (playResult && typeof playResult.catch === 'function') {
+          playResult.catch(function () {
+            if (token !== speech.token || !speech.converting) return;
+            speech.error = 'play-failed';
+            finishReplay(token);
+          });
+        }
+      }
     }
 
     function hardStopSpeech() {
@@ -1568,8 +1692,10 @@
       speech.replayActive = false;
       speech.converting = false;
       speech.mode = '';
+      speech.onRecStarted = null;
       clearSpeechTimers();
       detachRecognition(true);
+      cleanupPlayback();
       try { recAudio.pause(); } catch (err) { /* ignore */ }
     }
 
@@ -1671,9 +1797,12 @@
       speech.converting = false;
       speech.replayActive = false;
       speech.mode = '';
+      speech.onRecStarted = null;
       speech.token++;
       clearSpeechTimers();
       detachRecognition(true);
+      cleanupPlayback();
+      try { if (navigator.audioSession && navigator.audioSession.type === 'playback') navigator.audioSession.type = 'auto'; } catch (err) { /* ignore */ }
       try { recAudio.pause(); } catch (err) { /* ignore */ }
       try { if (recAudio.currentTime) recAudio.currentTime = 0; } catch (err) { /* ignore */ }
       foldSessionFinal();
@@ -1703,6 +1832,15 @@
         rec.interimResults = true;
         rec.maxAlternatives = 1;
       } catch (err) { /* 使用默认设置 */ }
+
+      rec.onstart = function () {
+        if (token !== speech.token) return;
+        if (mode === 'replay' && typeof speech.onRecStarted === 'function') {
+          const fn = speech.onRecStarted;
+          speech.onRecStarted = null;
+          try { fn(); } catch (err) { /* ignore */ }
+        }
+      };
 
       rec.onresult = function (ev) {
         if (token !== speech.token) return;
@@ -1841,22 +1979,36 @@
       speech.doneText = '';
       speech.sessionFinal = '';
       speech.sessionInterim = '';
+      speech.onRecStarted = null;
+      cleanupPlayback();
+      // 在点击事件里同步创建并唤醒 AudioContext（iOS 要求用户手势内启动音频），并切到播放模式（不受静音开关影响）
+      try { if (navigator.audioSession && 'type' in navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (err) { /* ignore */ }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        try {
+          const ctx = new Ctx();
+          speech.playback = { ctx: ctx, source: null, gain: null };
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            const r = ctx.resume();
+            if (r && typeof r.catch === 'function') r.catch(function () { /* ignore */ });
+          }
+        } catch (err) { speech.playback = null; }
+      }
+      // iPhone 上麦克风同一时间只能给一个功能用：外放转文字前先释放录音用的音频流，让语音识别能独占麦克风
+      if (IS_IOS) releaseSharedMicStream();
       updateTranscribeUi();
       updateRecStatus();
+      // 等语音识别准备开始监听后再外放录音（避免漏掉开头几个字）；识别迟迟没开始也在 0.7 秒后外放
+      let playbackStarted = false;
+      const beginPlayback = function () {
+        if (playbackStarted || token !== speech.token || !speech.converting) return;
+        playbackStarted = true;
+        playRecordedForRecognition(token);
+      };
+      speech.onRecStarted = beginPlayback;
       spawnRecognition(token, 'replay');
       if (!speech.converting || token !== speech.token) return;
-      try { recAudio.pause(); } catch (err) { /* ignore */ }
-      try { recAudio.currentTime = 0; } catch (err) { /* ignore */ }
-      try { recAudio.volume = 1; } catch (err) { /* ignore */ }
-      let playResult = null;
-      try { playResult = recAudio.play(); } catch (err) { playResult = null; }
-      if (playResult && typeof playResult.catch === 'function') {
-        playResult.catch(function () {
-          if (token !== speech.token || !speech.converting) return;
-          speech.error = 'play-failed';
-          finishReplay(token);
-        });
-      }
+      speech.fallbackTimer = window.setTimeout(beginPlayback, 700);
       const secs = Math.max(1, Number(audio.duration) || 1);
       speech.watchdog = window.setTimeout(function () {
         if (token !== speech.token || !speech.converting) return;
@@ -1969,10 +2121,7 @@
         recState.recorder = null;
         try { mr.onstop = null; mr.ondataavailable = null; mr.onerror = null; if (mr.state !== 'inactive') mr.stop(); } catch (err) { /* ignore */ }
       }
-      if (recState.stream) {
-        try { recState.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
-        recState.stream = null;
-      }
+      recState.stream = null;
       recState.chunks = [];
       try { recAudio.pause(); recAudio.removeAttribute('src'); recAudio.load(); } catch (err) { /* ignore */ }
     }
@@ -1984,19 +2133,25 @@
         showError('这台设备或浏览器不支持录音，请改用「文字」模式。');
         return;
       }
-      // 在点击事件里同步启动语音听写（满足 iOS Safari 对用户手势的要求）；若与录音冲突会自动退回「录完再转文字」
-      startLiveSpeech();
+      // 只在桌面 / 安卓上尝试「录音时同步听写」；iPhone 的 Safari 同一时间只能让一个功能占用麦克风，
+      // 同时开语音识别会把录音弄得断断续续、声音发糊，所以 iPhone 上只干净地录音，点「转文字」时再外放识别。
+      if (!IS_IOS) {
+        startLiveSpeech();
+      } else {
+        speech.wantLive = false;
+      }
       const token = ++recState.token;
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // 麦克风权限只申请一次：第一次点「允许」后复用这条音频流，后续录音 / 重录不再弹权限
+        stream = await getSharedMicStream();
       } catch (err) {
         if (speech.wantLive || speech.rec) stopLiveSpeech();
         if (token === recState.token) showError(friendlyMicError(err));
         return;
       }
       if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing || sheetDraft.mode !== 'audio') {
-        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+        releaseSharedMicStream();
         if (speech.wantLive || speech.rec) stopLiveSpeech();
         return;
       }
@@ -2007,7 +2162,7 @@
       } catch (err) {
         try { recorder = new window.MediaRecorder(stream); }
         catch (err2) {
-          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+          releaseSharedMicStream();
           if (speech.wantLive || speech.rec) stopLiveSpeech();
           showError('无法开始录音，请改用「文字」模式。');
           return;
@@ -2023,7 +2178,7 @@
       recorder.onerror = function () { showError('录音出现错误，请重试。'); stopRecording(); };
       try { recorder.start(); }
       catch (err) {
-        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+        releaseSharedMicStream();
         recState.recording = false; recState.recorder = null; recState.stream = null;
         showError('无法开始录音，请重试。');
         return;
@@ -2054,7 +2209,7 @@
         async function finalize() {
           if (done) return;
           done = true;
-          try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+          // 不关闭麦克风音频流：保留给下一次录音复用，避免每次录音都重新弹出权限申请
           recState.recorder = null;
           recState.stream = null;
           if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing) { resolve(); return; }
@@ -2283,7 +2438,7 @@
    * ============================================================ */
 
   const OCR_VENDOR_BASE = 'vendor/tesseract/';
-  const OCR_CACHE_NAME = 'zhixi-v6'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
+  const OCR_CACHE_NAME = 'zhixi-v7'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
   const OCR_ASSET_FILES = [
     'tesseract.min.js',
     'worker.min.js',
@@ -2363,6 +2518,75 @@
     }).then(function (results) {
       if (results.indexOf(false) !== -1) ocrWarmStarted = false;
     }).catch(function () { ocrWarmStarted = false; });
+  }
+
+  /** 按当前浏览器的 CPU 能力挑出 Tesseract 实际会用到的识别核心（另外两个核心不用下载，省约 8MB） */
+  function detectOcrCoreFile() {
+    try {
+      const relaxed = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]));
+      if (relaxed) return 'core/tesseract-core-relaxedsimd-lstm.wasm.js';
+      const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+      if (simd) return 'core/tesseract-core-simd-lstm.wasm.js';
+    } catch (err) { /* 退回通用版 */ }
+    return 'core/tesseract-core-lstm.wasm.js';
+  }
+
+  /**
+   * 自己把识别组件（脚本 + 语言包 + 一个核心，共约 9MB）逐个下载并写入离线缓存：
+   * 有进度、每个文件 40 秒超时并自动重试，网络差时不会一直卡在 0%；成功下载一次后断网也能识别。
+   */
+  async function preloadOcrAssets(token, onProgress) {
+    const base = new URL(OCR_VENDOR_BASE, document.baseURI).href;
+    const files = ['tesseract.min.js', 'worker.min.js', detectOcrCoreFile(), 'lang/chi_sim.traineddata.gz', 'lang/eng.traineddata.gz'];
+    const urls = files.map(function (f) { return base + f; });
+    let cache = null;
+    if ('caches' in window) {
+      try { cache = await caches.open(OCR_CACHE_NAME); } catch (err) { cache = null; }
+    }
+    let done = 0;
+    for (let i = 0; i < urls.length; i++) {
+      if (!isActiveShot(token)) return false;
+      const url = urls[i];
+      let have = false;
+      if (cache) {
+        try { have = !!(await cache.match(url, { ignoreSearch: true })); } catch (err) { have = false; }
+      }
+      if (!have) {
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (!isActiveShot(token)) return false;
+          try {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? window.setTimeout(function () { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 40000) : null;
+            let resp;
+            try { resp = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : {}); }
+            finally { if (timer) window.clearTimeout(timer); }
+            if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'error'));
+            // 读完整个文件再写缓存：下载到一半断网也能发现，不会把残缺文件当成下载成功
+            const buf = await resp.arrayBuffer();
+            if (!buf || buf.byteLength < 100) throw new Error('内容不完整');
+            if (cache) {
+              const headers = {};
+              try { const ct = resp.headers.get('Content-Type'); if (ct) headers['Content-Type'] = ct; } catch (e) { /* ignore */ }
+              await cache.put(url, new Response(buf, { status: 200, headers: headers }));
+            }
+            lastErr = null;
+            break;
+          } catch (err) {
+            lastErr = err;
+            await new Promise(function (r) { window.setTimeout(r, 900 * (attempt + 1)); });
+          }
+        }
+        if (lastErr) {
+          const e = new Error('识别组件下载失败：' + (lastErr.message || lastErr));
+          e.ocrDownload = true;
+          throw e;
+        }
+      }
+      done++;
+      if (typeof onProgress === 'function') onProgress(done, urls.length, files[i]);
+    }
+    return true;
   }
 
   function loadImageFromFile(file) {
@@ -2555,8 +2779,15 @@
   function showShotRecognitionError() {
     const offline = (typeof navigator.onLine === 'boolean' && !navigator.onLine);
     showShotError('识别失败', offline
-      ? '识别组件还没有在这台设备上加载过，需要先联网一次（约 16MB）。联网后再试，之后断网也能识别。'
+      ? '识别组件还没有在这台设备上加载过，需要先联网一次（约 9MB）。联网后再试，之后断网也能识别。'
       : '没能完成这次识别，请重新选择截图再试；如果一直失败，可以改用「记一笔」。');
+  }
+
+  function showOcrDownloadError() {
+    const offline = (typeof navigator.onLine === 'boolean' && !navigator.onLine);
+    showShotError(offline ? '识别组件还没下载过' : '识别组件下载失败', offline
+      ? '识别组件还没有在这台设备上下载过，需要先联网一次（约 9MB）。联网后再点「截图记账」试一次，下载成功后断网也能识别。'
+      : '第一次使用需要联网下载约 9MB 的识别组件，刚才没有下载成功。请确认网络畅通（或用 Wi-Fi）后再点「截图记账」重试；下载成功一次后，之后断网也能识别。');
   }
 
   /** 识别单张截图，返回 parseReceiptText 的结果；onProgress(文字, 百分比 0~100) 用于刷新进度条 */
@@ -2574,7 +2805,18 @@
     finally { URL.revokeObjectURL(loaded.url); }
     if (!isActiveShot(token)) return null;
 
-    onProgress('正在加载识别组件…', 8);
+    onProgress('正在准备识别组件…', 6);
+    try {
+      await preloadOcrAssets(token, function (done, total) {
+        if (!isActiveShot(token)) return;
+        onProgress('正在下载识别组件 ' + done + ' / ' + total + '（首次使用需联网一次）', 6 + Math.round((done / total) * 16));
+      });
+    } catch (err) {
+      ocrProgressHandler = null;
+      throw err;
+    }
+    if (!isActiveShot(token)) return null;
+    onProgress('正在加载识别组件…', 22);
     ocrProgressHandler = function (m) {
       if (!isActiveShot(token)) return;
       const p = Math.max(0, Math.min(1, Number(m && m.progress) || 0));
@@ -2582,7 +2824,7 @@
       if (/recognizing text/i.test(st)) {
         onProgress('正在识别截图中的文字… ' + Math.round(p * 100) + '%', 30 + p * 65);
       } else if (/loading|initializing/i.test(st)) {
-        onProgress('正在加载识别组件… ' + Math.round(p * 100) + '%', Math.min(28, 8 + p * 20));
+        onProgress('正在加载识别组件… ' + Math.round(p * 100) + '%', Math.min(29, 22 + p * 7));
       }
     };
 
@@ -2622,7 +2864,8 @@
       if (!isActiveShot(token)) return;
       shotDraft.busy = false;
       console.warn('截图识别失败：', err);
-      showShotRecognitionError();
+      if (err && err.ocrDownload) showOcrDownloadError();
+      else showShotRecognitionError();
     }
   }
 
@@ -2659,8 +2902,8 @@
         } catch (err) {
           if (!isActiveShot(token)) return;
           ocrProgressHandler = null;
-          // 连第一张都识别不了，通常是识别组件加载失败，直接提示错误
-          if (i === 0 && !entries.length) throw err;
+          // 识别组件没下载成功 / 连第一张都识别不了：直接提示错误
+          if ((err && err.ocrDownload) || (i === 0 && !entries.length)) throw err;
           failed = true;
           console.warn('截图识别失败（第 ' + (i + 1) + ' 张）：', err);
         }
@@ -2677,7 +2920,8 @@
       entries.forEach(function (en) { try { if (en.previewUrl) URL.revokeObjectURL(en.previewUrl); } catch (e2) { /* ignore */ } });
       shotDraft.busy = false;
       console.warn('截图识别失败：', err);
-      showShotRecognitionError();
+      if (err && err.ocrDownload) showOcrDownloadError();
+      else showShotRecognitionError();
     }
   }
 

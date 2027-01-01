@@ -2,7 +2,7 @@
    首次打开时缓存全部静态资源，之后联网、断网都能正常打开。
    修改了 app 目录里的文件后，请把 CACHE_VERSION 加一，让旧缓存自动更新。 */
 
-const CACHE_VERSION = 'zhixi-v6';
+const CACHE_VERSION = 'zhixi-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -35,8 +35,26 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (keys) {
-        return Promise.all(keys.filter(function (k) { return k !== CACHE_VERSION; })
-          .map(function (k) { return caches.delete(k); }));
+        const oldKeys = keys.filter(function (k) { return k !== CACHE_VERSION; });
+        return caches.open(CACHE_VERSION).then(function (current) {
+          // 升级时把旧版本缓存里的离线识别组件（约 16MB，首次下载很慢）搬到新缓存，避免每次更新都要重新下载
+          return Promise.all(oldKeys.filter(function (k) { return k.indexOf('zhixi-') === 0; }).map(function (k) {
+            return caches.open(k).then(function (old) {
+              return old.keys().then(function (reqs) {
+                return Promise.all(reqs.filter(function (req) { return req.url.indexOf('/vendor/tesseract/') !== -1; }).map(function (req) {
+                  return current.match(req, { ignoreSearch: true }).then(function (hit) {
+                    if (hit) return true;
+                    return old.match(req, { ignoreSearch: true }).then(function (res) {
+                      return res ? current.put(req, res).catch(function () { return false; }) : false;
+                    });
+                  }).catch(function () { return false; });
+                }));
+              });
+            }).catch(function () { return []; });
+          }));
+        }).then(function () {
+          return Promise.all(oldKeys.map(function (k) { return caches.delete(k); }));
+        });
       })
       .then(function () { return self.clients.claim(); })
   );
