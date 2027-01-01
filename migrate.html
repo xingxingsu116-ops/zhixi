@@ -118,6 +118,7 @@
     var MAX_CENTS = 9999999999;
     var DIARY_MAX_LEN = 20000;
     var CATEGORY_KEYS = ['food', 'transport', 'shopping', 'housing', 'gas', 'telecom', 'medical', 'study', 'entertainment', 'social', 'other'];
+    var INCOME_CATEGORY_KEYS = ['salary', 'bonus', 'parttime', 'invest', 'reimburse', 'redpacket', 'refund', 'other'];
     var summaryEl = document.getElementById('summary');
     var statusEl = document.getElementById('status');
     var downloadBtn = document.getElementById('downloadBtn');
@@ -156,7 +157,7 @@
       return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
     }
 
-    function pickExpense(e) {
+    function pickLedgerRecord(e, keys) {
       if (!e || typeof e !== 'object') return null;
       if (typeof e.id !== 'string' || !e.id || e.id.length > 100) return null;
       if (!Number.isInteger(e.amountCents) || e.amountCents <= 0 || e.amountCents > MAX_CENTS) return null;
@@ -165,10 +166,13 @@
       if (!Number.isFinite(createdAt) || createdAt <= 0) return null;
       var updatedAt = Number(e.updatedAt);
       if (!Number.isFinite(updatedAt) || updatedAt <= 0) updatedAt = createdAt;
-      var category = CATEGORY_KEYS.indexOf(e.category) !== -1 ? e.category : 'other';
+      var category = keys.indexOf(e.category) !== -1 ? e.category : 'other';
       var purpose = typeof e.purpose === 'string' ? e.purpose.slice(0, 200) : '';
       return { id: e.id, amountCents: e.amountCents, purpose: purpose, category: category, date: e.date, createdAt: createdAt, updatedAt: updatedAt };
     }
+
+    function pickExpense(e) { return pickLedgerRecord(e, CATEGORY_KEYS); }
+    function pickIncome(e) { return pickLedgerRecord(e, INCOME_CATEGORY_KEYS); }
 
     function pickDiary(d) {
       if (!d || typeof d !== 'object') return null;
@@ -232,38 +236,38 @@
 
     function readAllData() {
       return openDb().then(function (db) {
-        if (!db) return { expenses: [], diaries: [] };
-        return Promise.all([readStore(db, 'expenses'), readStore(db, 'diaries')]).then(function (results) {
+        if (!db) return { expenses: [], incomes: [], diaries: [] };
+        return Promise.all([readStore(db, 'expenses'), readStore(db, 'incomes'), readStore(db, 'diaries')]).then(function (results) {
           try { db.close(); } catch (err) { /* ignore */ }
-          var expenses = [];
-          var expenseIds = {};
-          (results[0] || []).forEach(function (raw) {
-            var e = pickExpense(raw);
-            if (!e || expenseIds[e.id]) return;
-            expenseIds[e.id] = true;
-            expenses.push(e);
-          });
-          var diaries = [];
-          var diaryIds = {};
-          (results[1] || []).forEach(function (raw) {
-            var d = pickDiary(raw);
-            if (!d || diaryIds[d.id]) return;
-            diaryIds[d.id] = true;
-            diaries.push(d);
-          });
-          return { expenses: expenses, diaries: diaries };
+          function pickList(rawList, picker) {
+            var list = [];
+            var ids = {};
+            (rawList || []).forEach(function (raw) {
+              var r = picker(raw);
+              if (!r || ids[r.id]) return;
+              ids[r.id] = true;
+              list.push(r);
+            });
+            return list;
+          }
+          return {
+            expenses: pickList(results[0], pickExpense),
+            incomes: pickList(results[1], pickIncome),
+            diaries: pickList(results[2], pickDiary)
+          };
         });
-      }).catch(function () { return { expenses: [], diaries: [] }; });
+      }).catch(function () { return { expenses: [], incomes: [], diaries: [] }; });
     }
 
     function buildPayload(data, exportedAt) {
+      var incomes = data.incomes || [];
       return {
         format: 'zhixi-backup',
-        version: 1,
+        version: 2,
         app: '朝夕记',
         exportedAt: new Date(exportedAt).toISOString(),
-        counts: { expenses: data.expenses.length, diaries: data.diaries.length },
-        data: { expenses: data.expenses, diaries: data.diaries }
+        counts: { expenses: data.expenses.length, incomes: incomes.length, diaries: data.diaries.length },
+        data: { expenses: data.expenses, incomes: incomes, diaries: data.diaries }
       };
     }
 
@@ -311,14 +315,15 @@
 
     readAllData().then(function (data) {
       var n = data.expenses.length;
+      var incomeCount = (data.incomes || []).length;
       var m = data.diaries.length;
       var withAudio = data.diaries.filter(function (d) { return !!d.audio; }).length;
       var payload = buildPayload(data, Date.now());
-      var text = '找到 ' + n + ' 笔账目、' + m + ' 篇日记' + (withAudio ? '（其中 ' + withAudio + ' 条带录音）' : '');
+      var text = '找到 ' + n + ' 笔账目' + (incomeCount ? '、' + incomeCount + ' 笔收入' : '') + '、' + m + ' 篇日记' + (withAudio ? '（其中 ' + withAudio + ' 条带录音）' : '');
       var small = '来自本网址：' + location.origin + (location.pathname.replace(/migrate\.html$/, '') || '/');
 
-      if (!n && !m) {
-        setSummary('这个网址的朝夕记里没有找到账目或日记', 'warn', small);
+      if (!n && !incomeCount && !m) {
+        setSummary('这个网址的朝夕记里没有找到账目、收入或日记', 'warn', small);
         if (embedded) setStatus('已把结果告诉新版本：旧网址里没有读到数据。如果旧版本刚换到新版本、数据还没同步过去，请先打开旧版本确认能看到记录后再试。');
         return;
       }

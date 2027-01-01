@@ -80,6 +80,14 @@
 [data-cat="entertainment"] { --cat: #6a4ce2; --cat-ink: #5237B5; --cat-soft: #ECE8FB; --cat-deep: #4D34AE; }
 [data-cat="social"]        { --cat: #9c4f8f; --cat-ink: #803A74; --cat-soft: #F5E4F2; --cat-deep: #74336A; }
 [data-cat="other"]         { --cat: #8a8178; --cat-ink: #625A50; --cat-soft: #EFEAE3; --cat-deep: #5C544A; }
+/* 收入分类色 */
+[data-cat="salary"]        { --cat: #16a34a; --cat-ink: #15803D; --cat-soft: #E3F5EA; --cat-deep: #14612F; }
+[data-cat="bonus"]         { --cat: #ca8a04; --cat-ink: #9A6B06; --cat-soft: #FAF1D9; --cat-deep: #855C06; }
+[data-cat="parttime"]      { --cat: #0e7490; --cat-ink: #0B6178; --cat-soft: #DFF2F6; --cat-deep: #0A566B; }
+[data-cat="invest"]        { --cat: #7c3aed; --cat-ink: #6B2FD0; --cat-soft: #EFE8FD; --cat-deep: #5E2AC0; }
+[data-cat="reimburse"]     { --cat: #2563eb; --cat-ink: #1D4FC4; --cat-soft: #E5EDFD; --cat-deep: #1B49B3; }
+[data-cat="redpacket"]     { --cat: #dc2626; --cat-ink: #B91C1C; --cat-soft: #FDE8E8; --cat-deep: #A51919; }
+[data-cat="refund"]        { --cat: #ea580c; --cat-ink: #C2410C; --cat-soft: #FDEEE2; --cat-deep: #B03B0B; }
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -153,6 +161,14 @@
     [data-cat="entertainment"] { --cat: #9887ef; --cat-ink: #BEB2F8; --cat-soft: rgba(152, 135, 239, 0.20); --cat-deep: #4D34AE; }
     [data-cat="social"]        { --cat: #c77bb9; --cat-ink: #E4B1DB; --cat-soft: rgba(199, 123, 185, 0.18); --cat-deep: #74336A; }
     [data-cat="other"]         { --cat: #9a9287; --cat-ink: #C9C0B3; --cat-soft: rgba(154, 146, 135, 0.18); --cat-deep: #5C544A; }
+    /* 收入分类色（深色模式） */
+    [data-cat="salary"]        { --cat: #4ade80; --cat-ink: #86EFAC; --cat-soft: rgba(74, 222, 128, 0.18); --cat-deep: #14612F; }
+    [data-cat="bonus"]         { --cat: #facc15; --cat-ink: #FDE68A; --cat-soft: rgba(250, 204, 21, 0.18); --cat-deep: #855C06; }
+    [data-cat="parttime"]      { --cat: #22d3ee; --cat-ink: #7FE7F7; --cat-soft: rgba(34, 211, 238, 0.18); --cat-deep: #0A566B; }
+    [data-cat="invest"]        { --cat: #a78bfa; --cat-ink: #C9B8FD; --cat-soft: rgba(167, 139, 250, 0.20); --cat-deep: #5E2AC0; }
+    [data-cat="reimburse"]     { --cat: #60a5fa; --cat-ink: #A8CDFB; --cat-soft: rgba(96, 165, 250, 0.18); --cat-deep: #1B49B3; }
+    [data-cat="redpacket"]     { --cat: #f87171; --cat-ink: #FCA5A5; --cat-soft: rgba(248, 113, 113, 0.18); --cat-deep: #A51919; }
+    [data-cat="refund"]        { --cat: #fb923c; --cat-ink: #FDBA8C; --cat-soft: rgba(251, 146, 60, 0.18); --cat-deep: #B03B0B; }
   }
 }
 
@@ -531,8 +547,21 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .hero-add:active { transform: scale(0.95); }
 .hero-add svg { width: 18px; height: 18px; }
 
+.hero-money {
+  flex: none;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 241, 227, 0.25);
+}
+.hero-money-item { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.hero-money-label { font-size: 11px; font-weight: 550; letter-spacing: 0.06em; color: var(--hero-muted); }
+.hero-money-value { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--hero-ink); }
+.hero-income-value { color: #D5F5DD; }
+.hero-balance-value { color: var(--hero-ink); }
+
 .hero-summary .hero-amount { margin-bottom: 10px; }
-.hero-summary .hero-foot { align-items: center; }
+.hero-summary .hero-foot { align-items: center; flex-wrap: wrap; row-gap: 6px; }
+.hero-summary .hero-money { flex-direction: row; align-items: baseline; gap: 12px; padding-left: 0; border-left: 0; margin-left: auto; }
 .hero-count { font-size: 12.5px; font-weight: 550; letter-spacing: 0.04em; color: var(--hero-muted); }
 
 /* 每日页主卡下方的两个快捷入口：记一笔 / 截图记账 */
@@ -565,6 +594,27 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   box-shadow: var(--shadow-soft);
 }
 .quick-btn--ghost svg { color: var(--accent-ink); }
+.quick-btn--income {
+  background: linear-gradient(140deg, #1F9D63 0%, #167A4B 100%);
+  color: #F4FFF8;
+  box-shadow: 0 8px 20px rgba(22, 122, 75, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --focus: var(--ink);
+}
+.quick-btn--income:active { filter: brightness(0.97); }
+.quick-actions--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quick-actions--3 .quick-btn { font-size: 13.5px; padding: 0 6px; gap: 5px; letter-spacing: 0.02em; }
+.quick-actions--3 .quick-btn svg { width: 17px; height: 17px; }
+.entry-row--income .entry-amount,
+.entry-amount--income { color: var(--success); }
+.entry-row--income .entry-sub { color: var(--success); }
+.cat-list .cat-amount--income { color: var(--success); }
+.smart-block--income { background: linear-gradient(165deg, #E3F5EA 0%, var(--surface-2) 100%); }
+.smart-block--income .field-label { color: #157A41; }
+@media (prefers-color-scheme: dark) {
+  .smart-block--income { background: linear-gradient(165deg, rgba(74, 222, 128, 0.14) 0%, var(--surface-2) 100%); }
+  .smart-block--income .field-label { color: #86EFAC; }
+  .quick-btn--income { background: linear-gradient(140deg, #1E8F5B 0%, #146643 100%); }
+}
 
 /* ---------- 分类图标小色块 ---------- */
 
@@ -1247,6 +1297,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .quick-chip--accent svg { width: 14px; height: 14px; }
 .quick-chip--accent.is-working { background: var(--accent-grad); color: var(--hero-ink); }
+.quick-chip--soft {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-strong); font-weight: 650;
+}
+.quick-chip--soft svg { width: 14px; height: 14px; }
+.quick-chip--soft.is-working { background: var(--accent-grad); color: var(--hero-ink); border-color: transparent; }
 .rec-live {
   max-width: 100%;
   margin: -8px 0 12px;
@@ -1514,6 +1570,8 @@ label.btn { cursor: pointer; }
 .backup-status.is-warn .backup-status-desc { color: var(--warn-ink); }
 
 .backup-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.backup-counts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.backup-counts--3 .count-tile { padding: 12px 10px; gap: 4px; flex-wrap: wrap; }
 .count-tile {
   display: flex; align-items: baseline; gap: 6px;
   padding: 12px 14px;

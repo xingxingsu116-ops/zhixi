@@ -9,7 +9,7 @@
 
   const DAY_MS = 24 * 60 * 60 * 1000;
   const BACKUP_FORMAT = 'zhixi-backup';
-  const BACKUP_VERSION = 1;
+  const BACKUP_VERSION = 2;
   const MAX_CENTS = 9999999999; // ¥99,999,999.99
   const PURPOSE_MAX_LEN = 40;
   const DIARY_MAX_LEN = 20000;
@@ -30,6 +30,20 @@
   const CATEGORY_KEYS = CATEGORIES.map(function (c) { return c.key; });
   const CATEGORY_LABELS = {};
   CATEGORIES.forEach(function (c) { CATEGORY_LABELS[c.key] = c.label; });
+
+  const INCOME_CATEGORIES = [
+    { key: 'salary', label: '工资' },
+    { key: 'bonus', label: '奖金' },
+    { key: 'parttime', label: '兼职' },
+    { key: 'invest', label: '理财' },
+    { key: 'reimburse', label: '报销' },
+    { key: 'redpacket', label: '红包' },
+    { key: 'refund', label: '退款' },
+    { key: 'other', label: '其他' }
+  ];
+  const INCOME_CATEGORY_KEYS = INCOME_CATEGORIES.map(function (c) { return c.key; });
+  const INCOME_CATEGORY_LABELS = {};
+  INCOME_CATEGORIES.forEach(function (c) { INCOME_CATEGORY_LABELS[c.key] = c.label; });
 
   /* ---------- 基础工具 ---------- */
 
@@ -265,20 +279,15 @@
 
   /* ---------- 账目汇总 ---------- */
 
-  /**
-   * @param {Array} expenses 全部账目
-   * @param {{start:string,end:string}} range 日期闭区间
-   */
-  function summarize(expenses, range) {
-    const list = Array.isArray(expenses) ? expenses : [];
-    const inRange = list.filter(function (e) {
+  function summarizeByCategories(list, range, categoryKeys, categoryLabels) {
+    const inRange = (Array.isArray(list) ? list : []).filter(function (e) {
       return e && typeof e.date === 'string' && e.date >= range.start && e.date <= range.end;
     });
 
     const order = {};
-    CATEGORY_KEYS.forEach(function (k, i) { order[k] = i; });
+    categoryKeys.forEach(function (k, i) { order[k] = i; });
     const totals = {};
-    CATEGORY_KEYS.forEach(function (k) { totals[k] = 0; });
+    categoryKeys.forEach(function (k) { totals[k] = 0; });
     let totalCents = 0;
 
     inRange.forEach(function (e) {
@@ -289,10 +298,10 @@
       totals[key] += c;
     });
 
-    const categories = CATEGORY_KEYS.map(function (k) {
+    const categories = categoryKeys.map(function (k) {
       return {
         key: k,
-        label: CATEGORY_LABELS[k],
+        label: categoryLabels[k],
         amountCents: totals[k],
         share: totalCents > 0 ? totals[k] / totalCents : 0
       };
@@ -316,6 +325,24 @@
       topCategory: categories.length ? categories[0] : null,
       top3: top3
     };
+  }
+
+  /**
+   * 支出汇总
+   * @param {Array} expenses 全部支出账目
+   * @param {{start:string,end:string}} range 日期闭区间
+   */
+  function summarize(expenses, range) {
+    return summarizeByCategories(expenses, range, CATEGORY_KEYS, CATEGORY_LABELS);
+  }
+
+  /**
+   * 收入汇总（结构与支出汇总一致，分类使用收入分类）
+   * @param {Array} incomes 全部收入记录
+   * @param {{start:string,end:string}} range 日期闭区间
+   */
+  function summarizeIncomes(incomes, range) {
+    return summarizeByCategories(incomes, range, INCOME_CATEGORY_KEYS, INCOME_CATEGORY_LABELS);
   }
 
   /* ---------- 备份提醒 ---------- */
@@ -355,6 +382,10 @@
     };
   }
 
+  function pickIncome(e) {
+    return pickExpense(e);
+  }
+
   function pickDiary(d) {
     const out = {
       id: d.id,
@@ -376,6 +407,7 @@
   function buildBackup(options) {
     options = options || {};
     const expenses = Array.isArray(options.expenses) ? options.expenses : [];
+    const incomes = Array.isArray(options.incomes) ? options.incomes : [];
     const diaries = Array.isArray(options.diaries) ? options.diaries : [];
     const exportedAt = isFiniteNumber(options.exportedAt) ? options.exportedAt : Date.now();
     return {
@@ -383,12 +415,49 @@
       version: BACKUP_VERSION,
       app: '朝夕记',
       exportedAt: new Date(exportedAt).toISOString(),
-      counts: { expenses: expenses.length, diaries: diaries.length },
+      counts: { expenses: expenses.length, incomes: incomes.length, diaries: diaries.length },
       data: {
         expenses: expenses.map(pickExpense),
+        incomes: incomes.map(pickIncome),
         diaries: diaries.map(pickDiary)
       }
     };
+  }
+
+  /** 校验一组支出 / 收入账目；label 用于错误提示（「账目」/「收入」） */
+  function validateLedgerList(rawList, keys, kindLabel) {
+    function fail(error) { return { ok: false, error: error }; }
+    const list = [];
+    const ids = new Set();
+    for (let i = 0; i < rawList.length; i++) {
+      const raw = rawList[i];
+      const n = i + 1;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail('第 ' + n + ' 笔' + kindLabel + '的格式不正确。');
+      if (typeof raw.id !== 'string' || !raw.id || raw.id.length > 100) return fail('第 ' + n + ' 笔' + kindLabel + '的编号无效。');
+      if (ids.has(raw.id)) return fail('备份文件中有重复的' + kindLabel + '编号，无法导入。');
+      if (!Number.isInteger(raw.amountCents) || raw.amountCents <= 0 || raw.amountCents > MAX_CENTS) {
+        return fail('第 ' + n + ' 笔' + kindLabel + '的金额无效。');
+      }
+      if (typeof raw.purpose !== 'string' || raw.purpose.length > 200) return fail('第 ' + n + ' 笔' + kindLabel + '的用途无效。');
+      if (typeof raw.category !== 'string' || keys.indexOf(raw.category) === -1) {
+        return fail('第 ' + n + ' 笔' + kindLabel + '的分类无效。');
+      }
+      if (!isValidDateStr(raw.date)) return fail('第 ' + n + ' 笔' + kindLabel + '的日期无效。');
+      const createdAt = Number(raw.createdAt);
+      if (!Number.isFinite(createdAt) || createdAt <= 0) return fail('第 ' + n + ' 笔' + kindLabel + '的创建时间无效。');
+      const updatedAt = Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : createdAt;
+      ids.add(raw.id);
+      list.push({
+        id: raw.id,
+        amountCents: raw.amountCents,
+        purpose: raw.purpose.trim().slice(0, 200),
+        category: raw.category,
+        date: raw.date,
+        createdAt: createdAt,
+        updatedAt: updatedAt
+      });
+    }
+    return { ok: true, list: list };
   }
 
   function validateBackup(obj) {
@@ -402,36 +471,21 @@
     if (!Array.isArray(obj.data.expenses) || !Array.isArray(obj.data.diaries)) return fail('备份文件内容不完整。');
     if (obj.data.expenses.length > 200000 || obj.data.diaries.length > 200000) return fail('备份文件内容异常，无法导入。');
 
-    const expenses = [];
-    const expenseIds = new Set();
-    for (let i = 0; i < obj.data.expenses.length; i++) {
-      const raw = obj.data.expenses[i];
-      const n = i + 1;
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail('第 ' + n + ' 笔账目的格式不正确。');
-      if (typeof raw.id !== 'string' || !raw.id || raw.id.length > 100) return fail('第 ' + n + ' 笔账目的编号无效。');
-      if (expenseIds.has(raw.id)) return fail('备份文件中有重复的账目编号，无法导入。');
-      if (!Number.isInteger(raw.amountCents) || raw.amountCents <= 0 || raw.amountCents > MAX_CENTS) {
-        return fail('第 ' + n + ' 笔账目的金额无效。');
-      }
-      if (typeof raw.purpose !== 'string' || raw.purpose.length > 200) return fail('第 ' + n + ' 笔账目的用途无效。');
-      if (typeof raw.category !== 'string' || CATEGORY_KEYS.indexOf(raw.category) === -1) {
-        return fail('第 ' + n + ' 笔账目的分类无效。');
-      }
-      if (!isValidDateStr(raw.date)) return fail('第 ' + n + ' 笔账目的日期无效。');
-      const createdAt = Number(raw.createdAt);
-      if (!Number.isFinite(createdAt) || createdAt <= 0) return fail('第 ' + n + ' 笔账目的创建时间无效。');
-      const updatedAt = Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : createdAt;
-      expenseIds.add(raw.id);
-      expenses.push({
-        id: raw.id,
-        amountCents: raw.amountCents,
-        purpose: raw.purpose.trim().slice(0, 200),
-        category: raw.category,
-        date: raw.date,
-        createdAt: createdAt,
-        updatedAt: updatedAt
-      });
+    // 收入是 v2 新增的：老版本（v1）备份里没有 incomes 字段，按空列表处理
+    let rawIncomes = [];
+    if (obj.data.incomes != null) {
+      if (!Array.isArray(obj.data.incomes)) return fail('备份文件内容不完整。');
+      if (obj.data.incomes.length > 200000) return fail('备份文件内容异常，无法导入。');
+      rawIncomes = obj.data.incomes;
     }
+
+    const expenseCheck = validateLedgerList(obj.data.expenses, CATEGORY_KEYS, '账目');
+    if (!expenseCheck.ok) return fail(expenseCheck.error);
+    const expenses = expenseCheck.list;
+
+    const incomeCheck = validateLedgerList(rawIncomes, INCOME_CATEGORY_KEYS, '收入');
+    if (!incomeCheck.ok) return fail(incomeCheck.error);
+    const incomes = incomeCheck.list;
 
     const diaries = [];
     const diaryIds = new Set();
@@ -482,6 +536,7 @@
     return {
       ok: true,
       expenses: expenses,
+      incomes: incomes,
       diaries: diaries,
       exportedAtMs: Number.isFinite(exportedAtMs) && exportedAtMs > 0 ? exportedAtMs : null
     };
@@ -541,12 +596,15 @@
     current = current || {};
     incoming = incoming || {};
     const e = mergeRecords(current.expenses, incoming.expenses);
+    const i = mergeRecords(current.incomes, incoming.incomes);
     const d = mergeRecords(current.diaries, incoming.diaries);
     return {
       expenses: e.list,
+      incomes: i.list,
       diaries: d.list,
       stats: {
         expenses: { added: e.added, updated: e.updated, skipped: e.skipped },
+        incomes: { added: i.added, updated: i.updated, skipped: i.skipped },
         diaries: { added: d.added, updated: d.updated, skipped: d.skipped }
       }
     };
@@ -562,6 +620,9 @@
     CATEGORIES: CATEGORIES,
     CATEGORY_KEYS: CATEGORY_KEYS,
     CATEGORY_LABELS: CATEGORY_LABELS,
+    INCOME_CATEGORIES: INCOME_CATEGORIES,
+    INCOME_CATEGORY_KEYS: INCOME_CATEGORY_KEYS,
+    INCOME_CATEGORY_LABELS: INCOME_CATEGORY_LABELS,
     pad2: pad2,
     escapeHtml: escapeHtml,
     todayStr: todayStr,
@@ -588,6 +649,7 @@
     formatMoney: formatMoney,
     formatPercent: formatPercent,
     summarize: summarize,
+    summarizeIncomes: summarizeIncomes,
     computeBackupStatus: computeBackupStatus,
     buildBackup: buildBackup,
     validateBackup: validateBackup,

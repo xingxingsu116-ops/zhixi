@@ -11,12 +11,13 @@
   }
 
   const {
-    CATEGORIES, CATEGORY_LABELS, CATEGORY_KEYS, PURPOSE_MAX_LEN, DIARY_MAX_LEN, DAY_MS
+    CATEGORIES, CATEGORY_LABELS, CATEGORY_KEYS, PURPOSE_MAX_LEN, DIARY_MAX_LEN, DAY_MS,
+    INCOME_CATEGORIES, INCOME_CATEGORY_LABELS, INCOME_CATEGORY_KEYS
   } = L;
   const escapeHtml = L.escapeHtml;
 
   const DB_NAME = 'zhixi-db';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -54,6 +55,7 @@
     export: svg('<path d="M12 15.5V4.5M8 8.3l4-4 4 4"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>'),
     import: svg('<path d="M12 4.5v11M8 11.5l4 4 4-4"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>'),
     lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.5v2"/>'),
+    trendUp: svg('<path d="M4 16.5 9.5 11l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/>'),
     transcribe: svg('<path d="M5 6.2h14M5 10.6h8.5M5 15h5.5"/><path d="M17.2 11.6c.3 2 1.2 2.9 3.2 3.2-2 .3-2.9 1.2-3.2 3.2-.3-2-1.2-2.9-3.2-3.2 2-.3 2.9-1.2 3.2-3.2Z"/>')
   };
 
@@ -68,6 +70,17 @@
     study: svg('<path d="M12 6.8C10.2 5.3 7.7 4.8 4.5 5.2v13c3.2-.4 5.7.1 7.5 1.6 1.8-1.5 4.3-2 7.5-1.6v-13c-3.2-.4-5.7.1-7.5 1.6Z"/><path d="M12 6.8v13"/>'),
     entertainment: svg('<path d="M4 8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.8a1.9 1.9 0 0 0 0 3.4v1.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.8a1.9 1.9 0 0 0 0-3.4V8.5Z"/><path d="M14.5 6.8v2M14.5 11v2M14.5 15.2v2"/>'),
     social: svg('<rect x="4" y="8.3" width="16" height="4.2" rx="1.1"/><path d="M5.6 12.5v6a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4v-6M12 8.3v11.6"/><path d="M12 8.3c-1.2-2.6-4.5-3-4.5-.9 0 1.3 1.8 1.3 4.5.9Zm0 0c1.2-2.6 4.5-3 4.5-.9 0 1.3-1.8 1.3-4.5.9Z"/>'),
+    other: svg('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="8.8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="12" r="1" fill="currentColor" stroke="none"/>')
+  };
+
+  const INCOME_CATEGORY_ICONS = {
+    salary: svg('<rect x="3.5" y="6" width="17" height="13.5" rx="3"/><path d="M3.5 10h17M15.5 14.2h2"/>'),
+    bonus: svg('<circle cx="12" cy="9" r="4.6"/><path d="m9.1 13.2-1.3 6.6 4.2-2.4 4.2 2.4-1.3-6.6"/>'),
+    parttime: svg('<circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3 2"/>'),
+    invest: svg('<path d="M4 17l5-5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>'),
+    reimburse: svg('<path d="M6 3.8h12v16.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6V3.8Z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>'),
+    redpacket: svg('<rect x="4" y="5.8" width="16" height="13.2" rx="3"/><path d="m4.8 8 7.2 5.2L19.2 8"/><circle cx="12" cy="12.2" r="1.8"/>'),
+    refund: svg('<path d="M4.5 9.5A8 8 0 1 1 4 14"/><path d="M4.5 4.5v5h5"/>'),
     other: svg('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="8.8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="12" r="1" fill="currentColor" stroke="none"/>')
   };
 
@@ -99,6 +112,7 @@
     diaryDate: L.todayStr(),
     today: L.todayStr(),
     expenses: [],
+    incomes: [],
     diaries: [],
     meta: { firstUseAt: null, lastBackupAt: null }
   };
@@ -149,6 +163,11 @@
         const d = req.result;
         if (!d.objectStoreNames.contains('expenses')) {
           const s = d.createObjectStore('expenses', { keyPath: 'id' });
+          s.createIndex('date', 'date', { unique: false });
+          s.createIndex('createdAt', 'createdAt', { unique: false });
+        }
+        if (!d.objectStoreNames.contains('incomes')) {
+          const s = d.createObjectStore('incomes', { keyPath: 'id' });
           s.createIndex('date', 'date', { unique: false });
           s.createIndex('createdAt', 'createdAt', { unique: false });
         }
@@ -237,10 +256,10 @@
     return idbPut('meta', { key: key, value: value });
   }
 
-  function idbReplaceAll(newExpenses, newDiaries, metaUpdates) {
+  function idbReplaceAll(newExpenses, newIncomes, newDiaries, metaUpdates) {
     return new Promise(function (resolve, reject) {
       let tx;
-      try { tx = db.transaction(['expenses', 'diaries', 'meta'], 'readwrite'); }
+      try { tx = db.transaction(['expenses', 'incomes', 'diaries', 'meta'], 'readwrite'); }
       catch (err) { reject(err); return; }
       tx.oncomplete = function () { resolve(); };
       tx.onerror = function () { reject(tx.error || new Error('恢复失败')); };
@@ -248,10 +267,13 @@
       try {
         const es = tx.objectStore('expenses');
         es.clear();
-        newExpenses.forEach(function (e) { es.put(e); });
+        (newExpenses || []).forEach(function (e) { es.put(e); });
+        const is = tx.objectStore('incomes');
+        is.clear();
+        (newIncomes || []).forEach(function (e) { is.put(e); });
         const ds = tx.objectStore('diaries');
         ds.clear();
-        newDiaries.forEach(function (d) { ds.put(d); });
+        (newDiaries || []).forEach(function (d) { ds.put(d); });
         const ms = tx.objectStore('meta');
         Object.keys(metaUpdates || {}).forEach(function (k) { ms.put({ key: k, value: metaUpdates[k] }); });
       } catch (err) {
@@ -261,15 +283,10 @@
     });
   }
 
-  async function loadAll() {
-    const results = await Promise.all([
-      idbGetAll('expenses'), idbGetAll('diaries'), idbGetMeta('firstUseAt'), idbGetMeta('lastBackupAt')
-    ]);
-    const now = Date.now();
-
-    state.expenses = (results[0] || []).filter(function (e) {
+  function normalizeLedgerList(list, labels) {
+    return (list || []).filter(function (e) {
       return e && typeof e.id === 'string' && Number.isInteger(e.amountCents) && e.amountCents > 0 &&
-        CATEGORY_LABELS[e.category] && L.isValidDateStr(e.date) && typeof e.purpose === 'string' &&
+        labels[e.category] && L.isValidDateStr(e.date) && typeof e.purpose === 'string' &&
         Number.isFinite(Number(e.createdAt));
     }).map(function (e) {
       return {
@@ -278,8 +295,18 @@
         updatedAt: Number.isFinite(Number(e.updatedAt)) ? Number(e.updatedAt) : Number(e.createdAt)
       };
     });
+  }
 
-    state.diaries = (results[1] || []).filter(function (d) {
+  async function loadAll() {
+    const results = await Promise.all([
+      idbGetAll('expenses'), idbGetAll('incomes'), idbGetAll('diaries'), idbGetMeta('firstUseAt'), idbGetMeta('lastBackupAt')
+    ]);
+    const now = Date.now();
+
+    state.expenses = normalizeLedgerList(results[0], CATEGORY_LABELS);
+    state.incomes = normalizeLedgerList(results[1], INCOME_CATEGORY_LABELS);
+
+    state.diaries = (results[2] || []).filter(function (d) {
       if (!d || typeof d.id !== 'string' || !Number.isFinite(Number(d.createdAt))) return false;
       const content = typeof d.content === 'string' ? d.content : '';
       return !!(content.trim() || normalizeDiaryAudio(d.audio));
@@ -295,14 +322,14 @@
       };
     });
 
-    let firstUseAt = Number(results[2]);
+    let firstUseAt = Number(results[3]);
     if (!Number.isFinite(firstUseAt) || firstUseAt <= 0) {
       firstUseAt = now;
       await idbSetMeta('firstUseAt', firstUseAt);
     }
     state.meta.firstUseAt = firstUseAt;
 
-    const lastBackupAt = Number(results[3]);
+    const lastBackupAt = Number(results[4]);
     state.meta.lastBackupAt = Number.isFinite(lastBackupAt) && lastBackupAt > 0 ? lastBackupAt : null;
   }
 
@@ -350,13 +377,28 @@
     return state.diaries.find(function (d) { return d.id === id; }) || null;
   }
 
-  function catChipHTML(key, extraClass) {
-    const k = CATEGORY_LABELS[key] ? key : 'other';
-    return '<span class="cat-chip' + (extraClass ? ' ' + extraClass : '') + '" data-cat="' + k + '" aria-hidden="true">' + CATEGORY_ICONS[k] + '</span>';
+  function categoryLabelsFor(kind) {
+    return kind === 'income' ? INCOME_CATEGORY_LABELS : CATEGORY_LABELS;
   }
 
-  function safetyCategory(key) {
-    return CATEGORY_LABELS[key] ? key : 'other';
+  function categoryIconsFor(kind) {
+    return kind === 'income' ? INCOME_CATEGORY_ICONS : CATEGORY_ICONS;
+  }
+
+  function catChipHTML(key, extraClass) {
+    const isExpense = !!CATEGORY_LABELS[key];
+    const isIncome = !!INCOME_CATEGORY_LABELS[key];
+    const k = isExpense || isIncome ? key : 'other';
+    const icon = INCOME_CATEGORY_ICONS[k] || CATEGORY_ICONS[k] || CATEGORY_ICONS.other;
+    return '<span class="cat-chip' + (extraClass ? ' ' + extraClass : '') + '" data-cat="' + k + '" aria-hidden="true">' + icon + '</span>';
+  }
+
+  function safetyCategory(key, kind) {
+    return categoryLabelsFor(kind)[key] ? key : 'other';
+  }
+
+  function categoryLabel(key, kind) {
+    return categoryLabelsFor(kind)[key] || '其他';
   }
 
   function showToast(message) {
@@ -439,7 +481,7 @@
   }
 
   function getBackupStatus(now) {
-    const hasData = state.expenses.length + state.diaries.length > 0;
+    const hasData = state.expenses.length + state.incomes.length + state.diaries.length > 0;
     const st = L.computeBackupStatus({
       firstUseAt: state.meta.firstUseAt,
       lastBackupAt: state.meta.lastBackupAt,
@@ -492,6 +534,13 @@
     els.ledgerContent.innerHTML = html;
   }
 
+  function heroMoneyHTML(incomeSum, balance) {
+    return '<div class="hero-money">' +
+      '<span class="hero-money-item"><span class="hero-money-label">收入</span><span class="hero-money-value hero-income-value">' + L.formatMoney(incomeSum.totalCents) + '</span></span>' +
+      '<span class="hero-money-item"><span class="hero-money-label">结余</span><span class="hero-money-value hero-balance-value">' + (balance > 0 ? '+' : '') + L.formatMoney(balance) + '</span></span>' +
+    '</div>';
+  }
+
   function dayViewHTML() {
     const date = state.ledgerDate;
     const today = state.today;
@@ -499,9 +548,12 @@
     const parts = date.split('-');
     const md = Number(parts[1]) + '月' + Number(parts[2]) + '日';
 
-    const list = state.expenses.filter(function (e) { return e.date === date; })
-      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-    const sum = L.summarize(list, L.getPeriodRange('day', date));
+    const expenseList = state.expenses.filter(function (e) { return e.date === date; });
+    const incomeList = state.incomes.filter(function (e) { return e.date === date; });
+    const range = L.getPeriodRange('day', date);
+    const sum = L.summarize(expenseList, range);
+    const incomeSum = L.summarizeIncomes(incomeList, range);
+    const balance = incomeSum.totalCents - sum.totalCents;
     const top = sum.topCategory;
 
     const nav = dateNavHTML({
@@ -524,24 +576,41 @@
               ? '<span class="hero-stat-value">' + catChipHTML(top.key, 'cat-sm') + '<span class="hero-stat-name">' + top.label + '</span><span class="hero-stat-amount">' + L.formatMoney(top.amountCents) + '</span></span>'
               : '<span class="hero-stat-value hero-stat-empty">这一天还没有支出</span>') +
           '</div>' +
+          heroMoneyHTML(incomeSum, balance) +
         '</div>' +
       '</article>';
 
     const quickActions =
-      '<div class="quick-actions">' +
+      '<div class="quick-actions quick-actions--3">' +
         '<button class="quick-btn quick-btn--primary" type="button" data-action="new-expense">' + ICONS.plus + '<span>记一笔</span></button>' +
+        '<button class="quick-btn quick-btn--income" type="button" data-action="new-income">' + ICONS.trendUp + '<span>记收入</span></button>' +
         '<button class="quick-btn quick-btn--ghost" type="button" data-action="new-expense-shot">' + ICONS.image + '<span>截图记账</span></button>' +
       '</div>';
 
+    const items = expenseList.map(function (e) { return { kind: 'expense', rec: e }; })
+      .concat(incomeList.map(function (e) { return { kind: 'income', rec: e }; }))
+      .sort(function (a, b) { return (b.rec.createdAt || 0) - (a.rec.createdAt || 0); });
+
     let listHtml;
-    if (list.length) {
-      listHtml = '<div class="list-card">' + list.map(function (e) {
-        const cat = safetyCategory(e.category);
-        return '<button class="entry-row" type="button" data-action="edit-expense" data-id="' + escapeHtml(e.id) + '">' +
+    if (items.length) {
+      listHtml = '<div class="list-card">' + items.map(function (item) {
+        const rec = item.rec;
+        if (item.kind === 'income') {
+          const cat = safetyCategory(rec.category, 'income');
+          return '<button class="entry-row entry-row--income" type="button" data-action="edit-income" data-id="' + escapeHtml(rec.id) + '">' +
+            catChipHTML(cat) +
+            '<span class="entry-main"><span class="entry-title">' + escapeHtml(rec.purpose || '未填写用途') + '</span>' +
+            '<span class="entry-sub">收入 · ' + INCOME_CATEGORY_LABELS[cat] + ' · ' + L.formatTime(rec.createdAt) + '</span></span>' +
+            '<span class="entry-amount entry-amount--income">+' + L.formatMoney(rec.amountCents) + '</span>' +
+            '<span class="entry-chevron" aria-hidden="true">' + ICONS.chevronRight + '</span>' +
+          '</button>';
+        }
+        const cat = safetyCategory(rec.category, 'expense');
+        return '<button class="entry-row" type="button" data-action="edit-expense" data-id="' + escapeHtml(rec.id) + '">' +
           catChipHTML(cat) +
-          '<span class="entry-main"><span class="entry-title">' + escapeHtml(e.purpose || '未填写用途') + '</span>' +
-          '<span class="entry-sub">' + CATEGORY_LABELS[cat] + ' · ' + L.formatTime(e.createdAt) + '</span></span>' +
-          '<span class="entry-amount">−' + L.formatMoney(e.amountCents) + '</span>' +
+          '<span class="entry-main"><span class="entry-title">' + escapeHtml(rec.purpose || '未填写用途') + '</span>' +
+          '<span class="entry-sub">' + CATEGORY_LABELS[cat] + ' · ' + L.formatTime(rec.createdAt) + '</span></span>' +
+          '<span class="entry-amount">−' + L.formatMoney(rec.amountCents) + '</span>' +
           '<span class="entry-chevron" aria-hidden="true">' + ICONS.chevronRight + '</span>' +
         '</button>';
       }).join('') + '</div>';
@@ -549,7 +618,7 @@
       listHtml = '<div class="empty-card">' +
         '<div class="empty-art" aria-hidden="true">' + ILLOS.emptyLedger + '</div>' +
         '<p class="empty-title">这一天还没有记账</p>' +
-        '<p class="empty-sub">点上面的「记一笔」或「截图记账」，把第一笔记下来。可以直接打字、用话筒说，也可以选付款截图自动识别（支持一次选多张）。</p>' +
+        '<p class="empty-sub">点上面的「记一笔」「记收入」或「截图记账」，把第一笔记下来。可以直接打字、用话筒说，也可以选付款截图自动识别（支持一次选多张）。</p>' +
       '</div>';
     }
 
@@ -558,7 +627,7 @@
       hero +
       quickActions +
       '<section aria-labelledby="dayListTitle">' +
-        '<div class="block-head"><h2 id="dayListTitle">当日明细</h2><span class="block-meta">' + (list.length ? '共 ' + list.length + ' 笔' : '暂无记录') + '</span></div>' +
+        '<div class="block-head"><h2 id="dayListTitle">当日明细</h2><span class="block-meta">' + (items.length ? '共 ' + items.length + ' 笔' : '暂无记录') + '</span></div>' +
         listHtml +
       '</section>';
   }
@@ -568,6 +637,8 @@
     const today = state.today;
     const info = L.getPeriodRange(mode, anchor);
     const sum = L.summarize(state.expenses, info);
+    const incomeSum = L.summarizeIncomes(state.incomes, info);
+    const balance = incomeSum.totalCents - sum.totalCents;
     const current = L.isCurrentPeriod(mode, anchor, today);
     const nextDisabled = L.isNextPeriodInFuture(mode, anchor, today);
     const a = info.start.split('-');
@@ -607,67 +678,99 @@
         '<span class="hero-mark" aria-hidden="true">' + words.mark + '</span>' +
         '<div class="hero-top"><span class="hero-label">总支出</span>' + (current ? '<span class="hero-tag">' + words.tag + '</span>' : '') + '</div>' +
         '<div class="hero-amount"><span class="hero-currency" aria-hidden="true">¥</span><span class="hero-number' + (number.length > 9 ? ' is-compact' : '') + '">' + number + '</span></div>' +
-        '<div class="hero-foot"><span class="hero-count">共 ' + sum.count + ' 笔</span></div>' +
+        '<div class="hero-foot"><span class="hero-count">共 ' + sum.count + ' 笔</span>' + heroMoneyHTML(incomeSum, balance) + '</div>' +
       '</article>';
 
     let content = '';
-    if (!sum.count) {
+    if (!sum.count && !incomeSum.count) {
       content = '<div class="empty-card">' +
         '<div class="empty-art" aria-hidden="true">' + ILLOS.emptyLedger + '</div>' +
         '<p class="empty-title">' + words.empty + '还没有支出</p>' +
-        '<p class="empty-sub">切换到「每日」记一笔，这里会自动汇总总支出、分类占比和最大的几笔。</p>' +
+        '<p class="empty-sub">切换到「每日」记一笔，这里会自动汇总总支出、分类占比和最大的几笔；记了收入也会一起汇总。</p>' +
         '<button class="btn btn-primary" type="button" data-action="quick-add-today">' + ICONS.plus + '<span>去记一笔</span></button>' +
       '</div>';
     } else {
-      // 分段条按固定分类顺序绘制（颜色跟分类走，不跟排名走）；下方列表按金额从高到低
-      const fixedOrder = CATEGORY_KEYS.map(function (key) {
-        return sum.categories.find(function (c) { return c.key === key; });
-      }).filter(Boolean);
+      let blocks = '';
+      if (sum.count) {
+        // 分段条按固定分类顺序绘制（颜色跟分类走，不跟排名走）；下方列表按金额从高到低
+        const fixedOrder = CATEGORY_KEYS.map(function (key) {
+          return sum.categories.find(function (c) { return c.key === key; });
+        }).filter(Boolean);
 
-      const barLabel = sum.categories.map(function (c) {
-        return c.label + ' ' + L.formatPercent(c.share);
-      }).join('，');
+        const barLabel = sum.categories.map(function (c) {
+          return c.label + ' ' + L.formatPercent(c.share);
+        }).join('，');
 
-      const bar = '<div class="seg-bar" role="img" aria-label="' + escapeHtml(barLabel) + '">' +
-        fixedOrder.map(function (c) {
-          return '<span class="seg-part" data-cat="' + c.key + '" style="flex-grow:' + c.amountCents + '" title="' + c.label + ' ' + L.formatMoney(c.amountCents) + '（' + L.formatPercent(c.share) + '）"></span>';
-        }).join('') +
-      '</div>';
-
-      const rows = sum.categories.map(function (c) {
-        return '<div class="cat-row">' +
-          catChipHTML(c.key, 'cat-sm') +
-          '<span class="cat-name">' + c.label + '</span>' +
-          '<span class="cat-amount">' + L.formatMoney(c.amountCents) + '</span>' +
-          '<span class="cat-pct">' + L.formatPercent(c.share) + '</span>' +
+        const bar = '<div class="seg-bar" role="img" aria-label="' + escapeHtml(barLabel) + '">' +
+          fixedOrder.map(function (c) {
+            return '<span class="seg-part" data-cat="' + c.key + '" style="flex-grow:' + c.amountCents + '" title="' + c.label + ' ' + L.formatMoney(c.amountCents) + '（' + L.formatPercent(c.share) + '）"></span>';
+          }).join('') +
         '</div>';
-      }).join('');
 
-      const breakdown =
-        '<section class="card" aria-labelledby="catBreakdownTitle">' +
-          '<div class="card-head"><h2 id="catBreakdownTitle">分类支出</h2><span class="card-hint">按金额从高到低</span></div>' +
-          bar +
-          '<div class="cat-list">' + rows + '</div>' +
+        const rows = sum.categories.map(function (c) {
+          return '<div class="cat-row">' +
+            catChipHTML(c.key, 'cat-sm') +
+            '<span class="cat-name">' + c.label + '</span>' +
+            '<span class="cat-amount">' + L.formatMoney(c.amountCents) + '</span>' +
+            '<span class="cat-pct">' + L.formatPercent(c.share) + '</span>' +
+          '</div>';
+        }).join('');
+
+        const breakdown =
+          '<section class="card" aria-labelledby="catBreakdownTitle">' +
+            '<div class="card-head"><h2 id="catBreakdownTitle">分类支出</h2><span class="card-hint">按金额从高到低</span></div>' +
+            bar +
+            '<div class="cat-list">' + rows + '</div>' +
+          '</section>';
+
+        const top3 = '<section class="card" aria-labelledby="top3Title">' +
+          '<div class="card-head"><h2 id="top3Title">最大的 3 笔</h2><span class="card-hint">点按可修改</span></div>' +
+          '<ol class="top-list">' + sum.top3.map(function (e, i) {
+            const cat = safetyCategory(e.category, 'expense');
+            const dateLabel = mode === 'week'
+              ? (L.formatMonthDay(e.date) + ' ' + L.weekdayLabel(e.date))
+              : L.formatMonthDay(e.date);
+            return '<li><button class="top-row" type="button" data-action="edit-expense" data-id="' + escapeHtml(e.id) + '">' +
+              '<span class="rank rank-' + (i + 1) + '">' + (i + 1) + '</span>' +
+              catChipHTML(cat) +
+              '<span class="top-main"><span class="top-title">' + escapeHtml(e.purpose || '未填写用途') + '</span>' +
+              '<span class="top-sub">' + CATEGORY_LABELS[cat] + ' · ' + dateLabel + '</span></span>' +
+              '<span class="top-amount">' + L.formatMoney(e.amountCents) + '</span>' +
+            '</button></li>';
+          }).join('') + '</ol>' +
         '</section>';
 
-      const top3 = '<section class="card" aria-labelledby="top3Title">' +
-        '<div class="card-head"><h2 id="top3Title">最大的 3 笔</h2><span class="card-hint">点按可修改</span></div>' +
-        '<ol class="top-list">' + sum.top3.map(function (e, i) {
-          const cat = safetyCategory(e.category);
-          const dateLabel = mode === 'week'
-            ? (L.formatMonthDay(e.date) + ' ' + L.weekdayLabel(e.date))
-            : L.formatMonthDay(e.date);
-          return '<li><button class="top-row" type="button" data-action="edit-expense" data-id="' + escapeHtml(e.id) + '">' +
-            '<span class="rank rank-' + (i + 1) + '">' + (i + 1) + '</span>' +
-            catChipHTML(cat) +
-            '<span class="top-main"><span class="top-title">' + escapeHtml(e.purpose || '未填写用途') + '</span>' +
-            '<span class="top-sub">' + CATEGORY_LABELS[cat] + ' · ' + dateLabel + '</span></span>' +
-            '<span class="top-amount">' + L.formatMoney(e.amountCents) + '</span>' +
-          '</button></li>';
-        }).join('') + '</ol>' +
-      '</section>';
+        blocks += breakdown + top3;
+      }
 
-      content = breakdown + top3;
+      if (incomeSum.count) {
+        const fixedIncomeOrder = INCOME_CATEGORY_KEYS.map(function (key) {
+          return incomeSum.categories.find(function (c) { return c.key === key; });
+        }).filter(Boolean);
+        const incomeBarLabel = incomeSum.categories.map(function (c) {
+          return c.label + ' ' + L.formatPercent(c.share);
+        }).join('，');
+        const incomeBar = '<div class="seg-bar" role="img" aria-label="' + escapeHtml(incomeBarLabel) + '">' +
+          fixedIncomeOrder.map(function (c) {
+            return '<span class="seg-part" data-cat="' + c.key + '" style="flex-grow:' + c.amountCents + '" title="' + c.label + ' ' + L.formatMoney(c.amountCents) + '（' + L.formatPercent(c.share) + '）"></span>';
+          }).join('') +
+        '</div>';
+        const incomeRows = incomeSum.categories.map(function (c) {
+          return '<div class="cat-row">' +
+            catChipHTML(c.key, 'cat-sm') +
+            '<span class="cat-name">' + c.label + '</span>' +
+            '<span class="cat-amount cat-amount--income">+' + L.formatMoney(c.amountCents) + '</span>' +
+            '<span class="cat-pct">' + L.formatPercent(c.share) + '</span>' +
+          '</div>';
+        }).join('');
+        blocks += '<section class="card card--income" aria-labelledby="incomeBreakdownTitle">' +
+          '<div class="card-head"><h2 id="incomeBreakdownTitle">收入分类</h2><span class="card-hint">共 ' + incomeSum.count + ' 笔 · 合计 ' + L.formatMoney(incomeSum.totalCents) + '</span></div>' +
+          incomeBar +
+          '<div class="cat-list">' + incomeRows + '</div>' +
+        '</section>';
+      }
+
+      content = blocks;
     }
 
     return nav + (current ? '' : resetChipHTML('ledger', words.reset)) + hero + content;
@@ -914,11 +1017,17 @@
 
   function expenseSheetHTML(expense, defaults) {
     const editing = !!expense;
+    const isIncome = defaults && defaults.kind === 'income';
+    const labels = categoryLabelsFor(isIncome ? 'income' : 'expense');
+    const icons = categoryIconsFor(isIncome ? 'income' : 'expense');
+    const catList = isIncome ? INCOME_CATEGORIES : CATEGORIES;
     const prefill = !editing && defaults && defaults.prefill ? defaults.prefill : null;
-    const title = editing ? '编辑账目' : (prefill ? '截图记账' : '记一笔');
-    const sub = editing ? ('记录于 ' + L.formatDateTime(expense.createdAt)) : (prefill ? '已从付款截图自动识别，请核对后保存' : '可说可打，确认后再保存');
+    const title = editing ? (isIncome ? '编辑收入' : '编辑账目') : (prefill ? '截图记账' : (isIncome ? '记收入' : '记一笔'));
+    const sub = editing
+      ? ('记录于 ' + L.formatDateTime(expense.createdAt))
+      : (prefill ? '已从付款截图自动识别，请核对后保存' : (isIncome ? '工资、奖金、报销、红包……说一句或手动填，确认后再保存' : '可说可打，确认后再保存'));
     const dateVal = editing ? expense.date : defaults.date;
-    const cat = editing ? safetyCategory(expense.category) : (prefill && CATEGORY_LABELS[prefill.category] ? prefill.category : '');
+    const cat = editing ? safetyCategory(expense.category, isIncome ? 'income' : 'expense') : (prefill && labels[prefill.category] ? prefill.category : '');
     const amountVal = editing ? L.formatCentsForInput(expense.amountCents) : (prefill && prefill.amountCents != null ? L.formatCentsForInput(prefill.amountCents) : '');
     const purposeVal = editing ? expense.purpose : (prefill && prefill.purpose ? prefill.purpose : '');
 
@@ -930,20 +1039,20 @@
           '<p class="smart-hint ' + (prefill.noteKind === 'ok' ? 'is-ok' : 'is-warn') + '" id="smartHint">' + (prefill.noteIcon || ICONS.info) + '<span>' + escapeHtml(prefill.note || '') + '</span></p>' +
         '</div>';
       } else {
-        smartBlock = '<div class="smart-block" id="smartBlock">' +
-          '<label class="field-label" for="smartInput"><span class="label-with-icon">' + ICONS.sparkle + '<span>一句话记账</span></span><span class="field-optional">可打字 · 可用话筒</span></label>' +
-          '<input class="smart-input" id="smartInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="80" placeholder="例如：午饭 15 元" aria-describedby="smartHint">' +
+        smartBlock = '<div class="smart-block' + (isIncome ? ' smart-block--income' : '') + '" id="smartBlock">' +
+          '<label class="field-label" for="smartInput"><span class="label-with-icon">' + ICONS.sparkle + '<span>' + (isIncome ? '一句话记收入' : '一句话记账') + '</span></span><span class="field-optional">可打字 · 可用话筒</span></label>' +
+          '<input class="smart-input" id="smartInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="80" placeholder="' + (isIncome ? '例如：工资 8000 元' : '例如：午饭 15 元') + '" aria-describedby="smartHint">' +
           '<p class="smart-hint" id="smartHint">' + ICONS.mic + '<span>点输入框，再用键盘上的话筒说话；识别后请核对，确认后才会保存。</span></p>' +
         '</div>';
       }
     }
 
-    const catButtons = CATEGORIES.map(function (c) {
+    const catButtons = catList.map(function (c) {
       const on = cat === c.key;
-      return '<button class="cat-opt' + (on ? ' is-selected' : '') + '" type="button" data-action="cat-select" data-cat="' + c.key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + CATEGORY_ICONS[c.key] + '<span>' + c.label + '</span></button>';
+      return '<button class="cat-opt' + (on ? ' is-selected' : '') + '" type="button" data-action="cat-select" data-cat="' + c.key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + icons[c.key] + '<span>' + c.label + '</span></button>';
     }).join('');
 
-    return '<section class="sheet sheet--expense" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">' +
+    return '<section class="sheet sheet--expense' + (isIncome ? ' sheet--income' : '') + '" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">' +
       '<div class="sheet-grip" aria-hidden="true"></div>' +
       '<div class="sheet-head">' +
         '<div><h2 class="sheet-title" id="sheetTitle">' + title + '</h2><p class="sheet-sub">' + escapeHtml(sub) + '</p></div>' +
@@ -958,8 +1067,8 @@
             '<p class="field-error" id="amountError" hidden></p>' +
           '</div>' +
           '<div class="field" id="fieldPurpose">' +
-            '<label class="field-label" for="purposeInput">用途</label>' +
-            '<input class="text-input" id="purposeInput" type="text" autocomplete="off" enterkeyhint="done" maxlength="' + PURPOSE_MAX_LEN + '" placeholder="比如：午饭、打车、房租、燃气费" value="' + escapeHtml(purposeVal) + '" aria-describedby="purposeError">' +
+            '<label class="field-label" for="purposeInput">' + (isIncome ? '来源 / 用途' : '用途') + '</label>' +
+            '<input class="text-input" id="purposeInput" type="text" autocomplete="off" enterkeyhint="done" maxlength="' + PURPOSE_MAX_LEN + '" placeholder="' + (isIncome ? '比如：工资、奖金、报销、红包' : '比如：午饭、打车、房租、燃气费') + '" value="' + escapeHtml(purposeVal) + '" aria-describedby="purposeError">' +
             '<p class="field-error" id="purposeError" hidden></p>' +
           '</div>' +
           '<fieldset class="field field-category" id="fieldCategory">' +
@@ -1053,7 +1162,7 @@
 
   function selectExpenseCategory(cat, byUser) {
     if (!activeSheet || activeSheet.type !== 'expense' || !sheetDraft) return;
-    if (cat && !CATEGORY_LABELS[cat]) return;
+    if (cat && !categoryLabelsFor(sheetDraft.kind)[cat]) return;
     activeSheet.overlay.querySelectorAll('.cat-opt').forEach(function (btn) {
       const on = !!cat && btn.dataset.cat === cat;
       btn.classList.toggle('is-selected', on);
@@ -1101,7 +1210,8 @@
       return;
     }
 
-    const res = P.parseExpenseText(raw, new Date());
+    const isIncomeSheet = sheetDraft.kind === 'income';
+    const res = isIncomeSheet ? P.parseIncomeText(raw, new Date()) : P.parseExpenseText(raw, new Date());
 
     if (!sheetDraft.amountTouched) {
       amountInput.value = res.amountCents != null ? L.formatCentsForInput(res.amountCents) : '';
@@ -1128,7 +1238,7 @@
     const hasValidAmount = centsNow != null && centsNow > 0;
     const purposeNow = purposeInput.value.trim();
     const catNow = sheetDraft.category;
-    const catLabelNow = catNow ? CATEGORY_LABELS[catNow] : '';
+    const catLabelNow = catNow ? categoryLabel(catNow, sheetDraft.kind) : '';
     const manualKept = sheetDraft.amountTouched || sheetDraft.purposeTouched || sheetDraft.categoryTouched || sheetDraft.dateTouched;
     const prefix = manualKept ? '已更新' : '已识别';
 
@@ -1143,24 +1253,39 @@
     } else if (purposeNow) {
       setSmartNote('partial', '已填入用途「' + purposeNow + '」' + (catLabelNow ? '（' + catLabelNow + '）' : '') + '，请补充金额。', ICONS.info);
     } else {
-      setSmartNote('warn', '还没识别到金额，请补充，例如「午饭 15 元」。', ICONS.alertTriangle);
+      setSmartNote('warn', isIncomeSheet ? '还没识别到金额，请补充，例如「工资 8000 元」。' : '还没识别到金额，请补充，例如「午饭 15 元」。', ICONS.alertTriangle);
     }
   }
 
+  function findIncome(id) {
+    return state.incomes.find(function (e) { return e.id === id; }) || null;
+  }
+
   function openExpenseSheet(expense, options) {
+    openRecordSheet('expense', expense, options);
+  }
+
+  function openIncomeSheet(income, options) {
+    openRecordSheet('income', income, options);
+  }
+
+  function openRecordSheet(kind, record, options) {
     if (activeSheet) return;
     options = options || {};
-    const editing = !!expense;
+    const isIncome = kind === 'income';
+    const labels = categoryLabelsFor(kind);
+    const editing = !!record;
     const prefill = !editing && options.prefill ? options.prefill : null;
-    let defaultDate = editing ? expense.date : (prefill ? options.date : (options.date || (state.ledgerMode === 'day' ? state.ledgerDate : state.today)));
+    let defaultDate = editing ? record.date : (prefill ? options.date : (options.date || (state.ledgerMode === 'day' ? state.ledgerDate : state.today)));
     if (!L.isValidDateStr(defaultDate)) defaultDate = state.today;
-    const preCategory = prefill && CATEGORY_LABELS[prefill.category] ? prefill.category : '';
+    const preCategory = prefill && labels[prefill.category] ? prefill.category : '';
 
     lastFocusedBeforeSheet = document.activeElement;
     sheetDraft = {
       type: 'expense',
-      expenseId: editing ? expense.id : null,
-      category: editing ? safetyCategory(expense.category) : preCategory,
+      kind: kind,
+      expenseId: editing ? record.id : null,
+      category: editing ? safetyCategory(record.category, kind) : preCategory,
       categoryTouched: editing || !!prefill,
       dateTouched: editing || !!prefill,
       amountTouched: editing || !!prefill,
@@ -1170,7 +1295,7 @@
       origin: { tab: state.tab, mode: state.ledgerMode, date: state.ledgerDate }
     };
 
-    const overlay = createSheet(expenseSheetHTML(expense, { date: defaultDate, prefill: prefill }), { type: 'expense' });
+    const overlay = createSheet(expenseSheetHTML(record, { date: defaultDate, prefill: prefill, kind: kind }), { type: 'expense' });
     const form = overlay.querySelector('#expenseForm');
     const smartInput = overlay.querySelector('#smartInput');
     const amountInput = overlay.querySelector('#amountInput');
@@ -1249,6 +1374,12 @@
 
     ['amount', 'purpose', 'category', 'date'].forEach(clearFieldError);
 
+    const kind = sheetDraft.kind === 'income' ? 'income' : 'expense';
+    const isIncome = kind === 'income';
+    const labels = categoryLabelsFor(kind);
+    const store = isIncome ? 'incomes' : 'expenses';
+    const list = isIncome ? state.incomes : state.expenses;
+
     const rawAmount = amountInput.value;
     const cents = L.parseAmountToCents(rawAmount);
     const purpose = purposeInput.value.trim();
@@ -1268,10 +1399,10 @@
     }
 
     if (!purpose) {
-      showFieldError('purpose', '请填写用途，比如「午饭」。');
+      showFieldError('purpose', isIncome ? '请填写来源或用途，比如「工资」。' : '请填写用途，比如「午饭」。');
       firstInvalid = firstInvalid || 'purposeInput';
     }
-    if (!category || !CATEGORY_LABELS[category]) {
+    if (!category || !labels[category]) {
       showFieldError('category', '请选择一个分类。');
       firstInvalid = firstInvalid || 'catFirst';
     }
@@ -1292,11 +1423,11 @@
     if (saveBtn) saveBtn.disabled = true;
 
     const isEdit = !!sheetDraft.expenseId;
-    const existing = isEdit ? findExpense(sheetDraft.expenseId) : null;
+    const existing = isEdit ? (isIncome ? findIncome(sheetDraft.expenseId) : findExpense(sheetDraft.expenseId)) : null;
     const origin = sheetDraft.origin;
     const now = Date.now();
     const record = {
-      id: existing ? existing.id : newId('e'),
+      id: existing ? existing.id : newId(isIncome ? 'i' : 'e'),
       amountCents: cents,
       purpose: purpose.slice(0, PURPOSE_MAX_LEN),
       category: category,
@@ -1305,8 +1436,8 @@
       updatedAt: now
     };
 
-    idbPut('expenses', record).then(function () {
-      upsertInArray(state.expenses, record);
+    idbPut(store, record).then(function () {
+      upsertInArray(list, record);
       closeSheet(true);
       if (isEdit && origin && origin.mode && origin.mode !== 'day') {
         state.ledgerMode = origin.mode;
@@ -1317,7 +1448,7 @@
       }
       state.tab = 'ledger';
       renderAll();
-      showToast(isEdit ? '修改已保存' : ('已记下 ' + L.formatMoney(record.amountCents)));
+      showToast(isEdit ? '修改已保存' : (isIncome ? ('已记下收入 ' + L.formatMoney(record.amountCents)) : ('已记下 ' + L.formatMoney(record.amountCents))));
     }).catch(function (err) {
       console.error(err);
       if (saveBtn) saveBtn.disabled = false;
@@ -1327,21 +1458,25 @@
 
   function askDeleteExpense() {
     if (!sheetDraft || !sheetDraft.expenseId) return;
+    const kind = sheetDraft.kind === 'income' ? 'income' : 'expense';
+    const isIncome = kind === 'income';
+    const store = isIncome ? 'incomes' : 'expenses';
     const id = sheetDraft.expenseId;
-    const e = findExpense(id);
+    const e = isIncome ? findIncome(id) : findExpense(id);
     if (!e) return;
     openDialog({
-      title: '删除这笔账目？',
+      title: isIncome ? '删除这笔收入？' : '删除这笔账目？',
       message: '「' + (e.purpose || '未填写用途') + '」' + L.formatMoney(e.amountCents) + ' 将被永久删除，无法恢复。',
       confirmLabel: '删除',
       cancelLabel: '取消',
       danger: true,
       onConfirm: function () {
-        return idbDelete('expenses', id).then(function () {
-          state.expenses = state.expenses.filter(function (x) { return x.id !== id; });
+        return idbDelete(store, id).then(function () {
+          if (isIncome) state.incomes = state.incomes.filter(function (x) { return x.id !== id; });
+          else state.expenses = state.expenses.filter(function (x) { return x.id !== id; });
           closeSheet(true);
           renderAll();
-          showToast('已删除这笔账目');
+          showToast(isIncome ? '已删除这笔收入' : '已删除这笔账目');
         }).catch(function (err) {
           console.error(err);
           showToast('删除失败，请重试');
@@ -1480,17 +1615,18 @@
             '<audio class="rec-audio" id="recAudio" controls preload="metadata"></audio>' +
             '<div class="rec-actions">' +
               '<button class="quick-chip quick-chip--accent" type="button" id="recTranscribeBtn">' + ICONS.transcribe + '<span>转文字</span></button>' +
+              '<button class="quick-chip quick-chip--soft" type="button" id="recDictateBtn">' + ICONS.mic + '<span>重说一遍</span></button>' +
               '<button class="quick-chip" type="button" id="recReplaceBtn">重录</button>' +
               '<button class="quick-chip quick-chip--danger" type="button" id="recDeleteBtn">删除录音</button>' +
             '</div>' +
             '<div class="rec-transcript" id="recTranscript" hidden>' +
-              '<p class="rec-transcript-label">转文字结果</p>' +
+              '<p class="rec-transcript-label" id="recTranscriptLabel">转文字结果</p>' +
               '<p class="rec-transcript-text" id="recTranscriptText"></p>' +
               '<p class="rec-transcript-note" id="recTranscriptNote"></p>' +
             '</div>' +
             '<p class="rec-transcribe-msg" id="recTranscribeMsg" hidden></p>' +
           '</div>' +
-          '<p class="rec-hint" id="recHint">录好后点「转文字」，像微信语音一样把说的话转成文字并写入这篇日记，也可以回放、重录或删除；录音只保存在这台手机上。</p>' +
+          '<p class="rec-hint" id="recHint">录好后点「转文字」，像微信语音一样把说的话转成文字并写入这篇日记（外放时请调大音量、保持安静）；转得不准时点「重说一遍」，对着手机说一遍会识别得更准。也可以回放、重录或删除；录音只保存在这台手机上。</p>' +
           '<p class="field-error" id="recError" hidden></p>' +
         '</div>' +
       '</div>' +
@@ -1522,7 +1658,9 @@
     const recDeleteBtn = overlay.querySelector('#recDeleteBtn');
     const recLiveText = overlay.querySelector('#recLiveText');
     const recTranscribeBtn = overlay.querySelector('#recTranscribeBtn');
+    const recDictateBtn = overlay.querySelector('#recDictateBtn');
     const recTranscript = overlay.querySelector('#recTranscript');
+    const recTranscriptLabel = overlay.querySelector('#recTranscriptLabel');
     const recTranscriptText = overlay.querySelector('#recTranscriptText');
     const recTranscriptNote = overlay.querySelector('#recTranscriptNote');
     const recTranscribeMsg = overlay.querySelector('#recTranscribeMsg');
@@ -1530,10 +1668,11 @@
     /* —— 语音转文字（优先使用浏览器内置语音识别，失败时外放录音再识别一遍） —— */
     const speech = {
       token: 0,
-      mode: '',            // 'live' 录音时同步听写 | 'replay' 外放已录好的录音再识别
+      mode: '',            // 'live' 录音时同步听写 | 'replay' 外放已录好的录音再识别 | 'dictate' 对着手机重说一遍
       wantLive: false,
       replayActive: false,
       converting: false,
+      dictating: false,
       fatal: false,
       rec: null,
       doneText: '',
@@ -1625,7 +1764,7 @@
       });
     }
 
-    /** 用 Web Audio 外放录音（音量归一化放大，最多 4 倍；不用 <audio> 元素，避免 iOS 上语音识别在媒体元素播放后失灵） */
+    /** 用 Web Audio 外放录音（归一化放大 + 压缩器 + 播放模式走扬声器；不用 <audio> 元素，避免 iOS 上语音识别在媒体元素播放后失灵） */
     async function playRecordedForRecognition(token) {
       if (token !== speech.token || !speech.converting) return;
       const audio = normalizeDiaryAudio(sheetDraft && sheetDraft.audio);
@@ -1636,6 +1775,11 @@
           const buf = await decodeAudioBuffer(pb.ctx, base64ToArrayBuffer(audio.data));
           if (token !== speech.token || !speech.converting) return;
           if (speech.playback !== pb) return;
+          // 语音识别开始监听后，系统可能把音频切回「录音」模式（声音从听筒出、很小）；外放前再切回「播放」模式走扬声器
+          try { if (navigator.audioSession && 'type' in navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (err) { /* ignore */ }
+          if (pb.ctx.state === 'suspended' && typeof pb.ctx.resume === 'function') {
+            try { await pb.ctx.resume(); } catch (err) { /* ignore */ }
+          }
           const source = pb.ctx.createBufferSource();
           source.buffer = buf;
           let peak = 0;
@@ -1646,11 +1790,30 @@
               if (v > peak) peak = v;
             }
           }
+          // 让外放更清楚：归一化放大（最多 6 倍）+ 压缩器稳住音量 + 高通去掉低频杂音
           let gainValue = 1;
-          if (peak > 0.001) gainValue = Math.max(1, Math.min(4, 0.95 / peak));
+          if (peak > 0.0005) gainValue = Math.max(1, Math.min(6, 0.98 / peak));
+          let node = source;
+          try {
+            const hp = pb.ctx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 70;
+            node.connect(hp);
+            node = hp;
+          } catch (err) { /* 不支持滤镜就跳过 */ }
+          try {
+            const comp = pb.ctx.createDynamicsCompressor();
+            comp.threshold.value = -22;
+            comp.knee.value = 24;
+            comp.ratio.value = 4;
+            comp.attack.value = 0.004;
+            comp.release.value = 0.25;
+            node.connect(comp);
+            node = comp;
+          } catch (err) { /* 不支持压缩器就跳过 */ }
           const gain = pb.ctx.createGain();
           gain.gain.value = gainValue;
-          source.connect(gain);
+          node.connect(gain);
           gain.connect(pb.ctx.destination);
           pb.source = source;
           pb.gain = gain;
@@ -1661,7 +1824,6 @@
               stopReplayRecognition(token);
             }
           };
-          try { if (pb.ctx.state === 'suspended') await pb.ctx.resume(); } catch (err) { /* ignore */ }
           if (token !== speech.token || !speech.converting || speech.playback !== pb) return;
           source.start(0);
           return;
@@ -1691,6 +1853,7 @@
       speech.wantLive = false;
       speech.replayActive = false;
       speech.converting = false;
+      speech.dictating = false;
       speech.mode = '';
       speech.onRecStarted = null;
       clearSpeechTimers();
@@ -1724,20 +1887,33 @@
 
     function updateTranscribeUi() {
       const audio = normalizeDiaryAudio(sheetDraft && sheetDraft.audio);
-      recTranscribeBtn.disabled = !audio || recState.recording;
+      const busy = speech.converting || speech.dictating;
+      recTranscribeBtn.disabled = !audio || recState.recording || speech.dictating;
       recTranscribeBtn.classList.toggle('is-working', speech.converting);
       const label = recTranscribeBtn.querySelector('span');
       if (label) label.textContent = speech.converting ? '停止转文字' : '转文字';
       recTranscribeBtn.setAttribute('aria-label', speech.converting ? '停止转文字' : '把录音转成文字');
-      recReplaceBtn.disabled = speech.converting;
-      recDeleteBtn.disabled = speech.converting;
+      recDictateBtn.disabled = !audio || recState.recording || speech.converting;
+      recDictateBtn.classList.toggle('is-working', speech.dictating);
+      const dictateLabel = recDictateBtn.querySelector('span');
+      if (dictateLabel) dictateLabel.textContent = speech.dictating ? '停止听写' : '重说一遍';
+      recDictateBtn.setAttribute('aria-label', speech.dictating ? '停止听写' : '对着手机重新说一遍，直接转成文字');
+      recReplaceBtn.disabled = busy;
+      recDeleteBtn.disabled = busy;
       const t = sheetDraft && sheetDraft.transcript;
-      if (t) {
+      if (speech.dictating) {
         recTranscript.hidden = false;
+        recTranscriptLabel.textContent = '正在听写（直接对着手机说）';
+        recTranscriptText.textContent = speechTextNow() || '请对着手机清楚地说一遍…';
+        recTranscriptNote.textContent = '说完点「停止听写」，会用这次说的话替换刚才转出的文字';
+      } else if (t) {
+        recTranscript.hidden = false;
+        recTranscriptLabel.textContent = '转文字结果';
         recTranscriptText.textContent = t;
         recTranscriptNote.textContent = '已写入日记文字，可切到「文字」里修改';
       } else {
         recTranscript.hidden = true;
+        recTranscriptLabel.textContent = '转文字结果';
         recTranscriptText.textContent = '';
         recTranscriptNote.textContent = '';
       }
@@ -1858,6 +2034,7 @@
         speech.sessionFinal = finals;
         speech.sessionInterim = interim;
         if (mode === 'live') updateLiveText();
+        else if (mode === 'dictate') updateTranscribeUi();
       };
 
       rec.onerror = function (ev) {
@@ -1868,6 +2045,7 @@
         if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'language-not-supported' || code === 'audio-capture' || code === 'network') {
           speech.fatal = true;
           if (mode === 'replay' && speech.converting) finishReplay(token);
+          else if (mode === 'dictate' && speech.dictating) { speech.dictating = false; finalizeDictation(token); }
         }
       };
 
@@ -1882,6 +2060,10 @@
         } else if (mode === 'replay') {
           if (speech.replayActive && speech.converting && !speech.fatal) {
             speech.restartTimer = window.setTimeout(function () { spawnRecognition(token, 'replay'); }, 180);
+          }
+        } else if (mode === 'dictate') {
+          if (speech.dictating && !speech.fatal) {
+            speech.restartTimer = window.setTimeout(function () { spawnRecognition(token, 'dictate'); }, 180);
           }
         }
       };
@@ -1959,9 +2141,86 @@
       try { rec.stop(); } catch (err) { done(); }
     }
 
+    /* —— 「重说一遍」：不用外放，直接对着手机说，让系统语音识别听麦克风，准确度更高 —— */
+
+    function startDictation() {
+      if (recState.recording || speech.converting || speech.dictating) return;
+      clearErrors();
+      speech.msg = '';
+      const Ctor = getSpeechCtor();
+      if (!Ctor) {
+        speech.msg = transcribeErrorText('unsupported');
+        updateTranscribeUi();
+        return;
+      }
+      // 让出录音用的麦克风流，语音识别需要独占麦克风；下次录音时会自动重新获取
+      releaseSharedMicStream();
+      const token = ++speech.token;
+      clearSpeechTimers();
+      speech.mode = 'dictate';
+      speech.dictating = true;
+      speech.fatal = false;
+      speech.error = '';
+      speech.doneText = '';
+      speech.sessionFinal = '';
+      speech.sessionInterim = '';
+      updateTranscribeUi();
+      updateRecStatus();
+      spawnRecognition(token, 'dictate');
+      speech.watchdog = window.setTimeout(function () {
+        if (token === speech.token && speech.dictating) stopDictation();
+      }, 60000);
+    }
+
+    function finalizeDictation(token) {
+      if (token !== speech.token) return;
+      speech.dictating = false;
+      speech.mode = '';
+      speech.onRecStarted = null;
+      speech.token++;
+      clearSpeechTimers();
+      detachRecognition(true);
+      cleanupPlayback();
+      foldSessionFinal();
+      const text = speechTextNow();
+      // 替换掉之前（外放）转出的文字：先撤回自动写入的旧文字，再写入这次听写的结果
+      removeAutoTranscript();
+      sheetDraft.transcript = '';
+      if (text) {
+        applyTranscript(text);
+      } else {
+        speech.msg = transcribeErrorText(speech.error || '');
+      }
+      updateTranscribeUi();
+      updateRecStatus();
+    }
+
+    function stopDictation() {
+      if (!speech.dictating) return;
+      const token = speech.token;
+      speech.dictating = false;
+      if (speech.restartTimer) { window.clearTimeout(speech.restartTimer); speech.restartTimer = null; }
+      const rec = speech.rec;
+      if (!rec || speech.fatal) { finalizeDictation(token); return; }
+      let settled = false;
+      function done() {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (token === speech.token) finalizeDictation(token);
+      }
+      const timer = window.setTimeout(done, 800);
+      const prevOnEnd = rec.onend;
+      rec.onend = function (ev) {
+        try { if (typeof prevOnEnd === 'function') prevOnEnd(ev); } catch (err) { /* ignore */ }
+        done();
+      };
+      try { rec.stop(); } catch (err) { done(); }
+    }
+
     function startReplayTranscription() {
       const audio = normalizeDiaryAudio(sheetDraft.audio);
-      if (!audio || speech.converting) return;
+      if (!audio || speech.converting || speech.dictating) return;
       speech.msg = '';
       const Ctor = getSpeechCtor();
       if (!Ctor) {
@@ -2053,6 +2312,7 @@
       if (mode !== 'text' && mode !== 'audio') return;
       if (recState.recording) stopRecording();
       if (speech.converting) cancelReplayTranscription();
+      if (speech.dictating) stopDictation();
       sheetDraft.mode = mode;
       textPane.hidden = mode !== 'text';
       audioPane.hidden = mode !== 'audio';
@@ -2068,6 +2328,8 @@
       const audio = normalizeDiaryAudio(sheetDraft && sheetDraft.audio);
       if (recState.recording) {
         recStatus.textContent = '正在录音… 再次点按钮停止（最长 5 分钟）';
+      } else if (speech.dictating) {
+        recStatus.textContent = '正在听你说话… 请对着手机清楚地说，说完点「停止听写」';
       } else if (audio) {
         recStatus.textContent = speech.converting
           ? ('正在转文字…正在外放录音（约 ' + formatDuration(audio.duration) + '），请调高音量并保持安静')
@@ -2157,15 +2419,23 @@
       }
       let recorder;
       const preferred = pickRecorderMime();
+      // 尽量用较高码率录音，回放/外放转文字时声音更清楚（浏览器不支持这个参数时自动退回默认）
+      const bitrate = 192000;
       try {
-        recorder = preferred ? new window.MediaRecorder(stream, { mimeType: preferred }) : new window.MediaRecorder(stream);
+        recorder = preferred
+          ? new window.MediaRecorder(stream, { mimeType: preferred, audioBitsPerSecond: bitrate })
+          : new window.MediaRecorder(stream, { audioBitsPerSecond: bitrate });
       } catch (err) {
-        try { recorder = new window.MediaRecorder(stream); }
-        catch (err2) {
-          releaseSharedMicStream();
-          if (speech.wantLive || speech.rec) stopLiveSpeech();
-          showError('无法开始录音，请改用「文字」模式。');
-          return;
+        try {
+          recorder = preferred ? new window.MediaRecorder(stream, { mimeType: preferred }) : new window.MediaRecorder(stream);
+        } catch (err2) {
+          try { recorder = new window.MediaRecorder(stream); }
+          catch (err3) {
+            releaseSharedMicStream();
+            if (speech.wantLive || speech.rec) stopLiveSpeech();
+            showError('无法开始录音，请改用「文字」模式。');
+            return;
+          }
         }
       }
       recState.stream = stream;
@@ -2272,12 +2542,12 @@
       else startRecording();
     });
     recTranscribeBtn.addEventListener('click', function () {
-      if (recState.recording || !sheetDraft) return;
+      if (recState.recording || !sheetDraft || speech.dictating) return;
       if (!normalizeDiaryAudio(sheetDraft.audio)) return;
       if (speech.converting) { cancelReplayTranscription(); return; }
       clearErrors();
       if (sheetDraft.transcript) {
-        speech.msg = '这段录音已经转成文字了，可在下方查看，或切到「文字」里修改。';
+        speech.msg = '这段录音已经转成文字了，可在下方查看，或切到「文字」里修改；如果转得不准，点「重说一遍」对着手机说，识别会更准。';
         updateTranscribeUi();
         return;
       }
@@ -2288,6 +2558,12 @@
         return;
       }
       startReplayTranscription();
+    });
+    recDictateBtn.addEventListener('click', function () {
+      if (recState.recording || !sheetDraft || speech.converting) return;
+      if (!normalizeDiaryAudio(sheetDraft.audio)) return;
+      if (speech.dictating) { stopDictation(); return; }
+      startDictation();
     });
     recReplaceBtn.addEventListener('click', function () {
       if (recState.recording) return;
@@ -2438,7 +2714,7 @@
    * ============================================================ */
 
   const OCR_VENDOR_BASE = 'vendor/tesseract/';
-  const OCR_CACHE_NAME = 'zhixi-v7'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
+  const OCR_CACHE_NAME = 'zhixi-v8'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
   const OCR_ASSET_FILES = [
     'tesseract.min.js',
     'worker.min.js',
@@ -3244,8 +3520,9 @@
       icon = st.overdue ? ICONS.shieldAlert : ICONS.shield;
     }
 
-    const counts = '<div class="backup-counts">' +
-      '<div class="count-tile"><span class="count-num">' + state.expenses.length + '</span><span class="count-label">笔账目</span></div>' +
+    const counts = '<div class="backup-counts backup-counts--3">' +
+      '<div class="count-tile"><span class="count-num">' + state.expenses.length + '</span><span class="count-label">笔支出</span></div>' +
+      '<div class="count-tile"><span class="count-num">' + state.incomes.length + '</span><span class="count-label">笔收入</span></div>' +
       '<div class="count-tile"><span class="count-num">' + state.diaries.length + '</span><span class="count-label">篇日记</span></div>' +
     '</div>';
 
@@ -3271,7 +3548,7 @@
       counts +
       '<div class="backup-actions">' +
         exportBtn +
-        '<p class="helper-text">生成一个 JSON 备份文件，包含全部账目和日记。在 iPhone 上会弹出分享面板，可选择「存储到文件」、iCloud 云盘或隔空投送。</p>' +
+        '<p class="helper-text">生成一个 JSON 备份文件，包含全部支出、收入账目和日记（含录音）。在 iPhone 上会弹出分享面板，可选择「存储到文件」、iCloud 云盘或隔空投送。</p>' +
       '</div>' +
       '<div class="backup-actions">' +
         importBtn +
@@ -3319,7 +3596,7 @@
       let cancelled = false;
       try {
         const exportedAt = Date.now();
-        const payload = L.buildBackup({ expenses: state.expenses, diaries: state.diaries, exportedAt: exportedAt });
+        const payload = L.buildBackup({ expenses: state.expenses, incomes: state.incomes, diaries: state.diaries, exportedAt: exportedAt });
         const json = JSON.stringify(payload, null, 2);
         const d = new Date(exportedAt);
         const filename = '朝夕记-备份-' + L.formatDateStr(d) + '-' + L.pad2(d.getHours()) + L.pad2(d.getMinutes()) + '.json';
@@ -3402,12 +3679,21 @@
    * 展示导入确认：本机已有数据时提供「合并导入」（默认）与「覆盖并恢复」两种方式；
    * 本机还是空的时直接导入即可。
    */
+  /** 「X 笔账目、Y 笔收入、Z 篇日记」；收入为 0 时省略，和旧文案保持兼容 */
+  function ledgerBriefText(expensesN, incomesN, diariesN) {
+    const parts = [expensesN + ' 笔账目'];
+    if (incomesN > 0) parts.push(incomesN + ' 笔收入');
+    parts.push(diariesN + ' 篇日记');
+    return parts.join('、');
+  }
+
   function confirmImportData(res, sourceLabel) {
     const backupTime = res.exportedAtMs ? L.formatDateTime(res.exportedAtMs) : '未知时间';
-    const incomingText = res.expenses.length + ' 笔账目、' + res.diaries.length + ' 篇日记';
-    const localCount = state.expenses.length + state.diaries.length;
+    const incomingIncomes = res.incomes || [];
+    const localCount = state.expenses.length + state.incomes.length + state.diaries.length;
     const items = [];
     if (res.expenses.length) items.push(res.expenses.length + ' 笔账目');
+    if (incomingIncomes.length) items.push(incomingIncomes.length + ' 笔收入');
     if (res.diaries.length) items.push(res.diaries.length + ' 篇日记');
     const incomingBrief = items.length ? items.join('、') : '0 条记录';
 
@@ -3428,7 +3714,7 @@
       title: sourceLabel ? '导入旧版本的数据？' : '导入这份备份？',
       message: (sourceLabel ? '来源：' + sourceLabel + '\n' : '') +
         '导出时间：' + backupTime + '\n' +
-        '待导入：' + incomingBrief + '；本机现有：' + state.expenses.length + ' 笔账目、' + state.diaries.length + ' 篇日记。\n\n' +
+        '待导入：' + incomingBrief + '；本机现有：' + ledgerBriefText(state.expenses.length, state.incomes.length, state.diaries.length) + '。\n\n' +
         '合并导入：保留本机现有数据，把旧数据里没有的记录补进来（同一条记录以较新的为准），适合更新后找回旧数据。\n' +
         '覆盖并恢复：用这份数据替换本机全部记录，无法撤销。',
       confirmLabel: '合并导入',
@@ -3451,9 +3737,11 @@
       const now = Date.now();
       const lastBackup = res.exportedAtMs && res.exportedAtMs > 0 ? Math.min(res.exportedAtMs, now) : now;
       const firstUseAt = state.meta.firstUseAt || now;
-      await idbReplaceAll(res.expenses, res.diaries, { firstUseAt: firstUseAt, lastBackupAt: lastBackup });
+      const incomingIncomes = res.incomes || [];
+      await idbReplaceAll(res.expenses, incomingIncomes, res.diaries, { firstUseAt: firstUseAt, lastBackupAt: lastBackup });
 
       state.expenses = res.expenses.slice();
+      state.incomes = incomingIncomes.slice();
       state.diaries = res.diaries.slice();
       state.meta.firstUseAt = firstUseAt;
       state.meta.lastBackupAt = lastBackup;
@@ -3465,7 +3753,7 @@
 
       renderAll();
       refreshBackupSheet();
-      showToast((sourceLabel ? '已从旧版本导入' : '已恢复') + ' ' + res.expenses.length + ' 笔账目、' + res.diaries.length + ' 篇日记');
+      showToast((sourceLabel ? '已从旧版本导入' : '已恢复') + ' ' + ledgerBriefText(res.expenses.length, incomingIncomes.length, res.diaries.length));
     } catch (err) {
       console.error(err);
       showToast('恢复失败，原有数据未改动');
@@ -3477,15 +3765,16 @@
     try {
       const now = Date.now();
       const merged = L.mergeBackups(
-        { expenses: state.expenses, diaries: state.diaries },
-        { expenses: res.expenses, diaries: res.diaries }
+        { expenses: state.expenses, incomes: state.incomes, diaries: state.diaries },
+        { expenses: res.expenses, incomes: res.incomes || [], diaries: res.diaries }
       );
       const importedAt = res.exportedAtMs && res.exportedAtMs > 0 ? Math.min(res.exportedAtMs, now) : now;
       const firstUseAt = state.meta.firstUseAt || now;
       const lastBackupAt = Math.max(Number(state.meta.lastBackupAt) || 0, importedAt) || importedAt;
-      await idbReplaceAll(merged.expenses, merged.diaries, { firstUseAt: firstUseAt, lastBackupAt: lastBackupAt });
+      await idbReplaceAll(merged.expenses, merged.incomes, merged.diaries, { firstUseAt: firstUseAt, lastBackupAt: lastBackupAt });
 
       state.expenses = merged.expenses.slice();
+      state.incomes = merged.incomes.slice();
       state.diaries = merged.diaries.slice();
       state.meta.firstUseAt = firstUseAt;
       state.meta.lastBackupAt = lastBackupAt;
@@ -3494,10 +3783,11 @@
       renderAll();
       refreshBackupSheet();
       const es = merged.stats.expenses;
+      const is = merged.stats.incomes || { added: 0, updated: 0, skipped: 0 };
       const ds = merged.stats.diaries;
       const parts = [];
-      if (es.added || ds.added) parts.push('新增 ' + es.added + ' 笔账目、' + ds.added + ' 篇日记');
-      if (es.updated || ds.updated) parts.push('更新 ' + es.updated + ' 笔账目、' + ds.updated + ' 篇日记');
+      if (es.added || is.added || ds.added) parts.push('新增 ' + ledgerBriefText(es.added, is.added, ds.added));
+      if (es.updated || is.updated || ds.updated) parts.push('更新 ' + ledgerBriefText(es.updated, is.updated, ds.updated));
       if (!parts.length) parts.push('没有新记录，本机已是最新');
       showToast((sourceLabel ? '已从旧版本合并导入：' : '已合并导入：') + parts.join('，'));
     } catch (err) {
@@ -3534,8 +3824,8 @@
       refreshBackupSheet();
       return;
     }
-    if (!res.expenses.length && !res.diaries.length) {
-      migrateState.error = '旧版本（' + base + '）里没有读到任何账目或日记。如果旧版本刚更新、数据还没同步过去，请先用旧版本记一笔再试。';
+    if (!res.expenses.length && !(res.incomes || []).length && !res.diaries.length) {
+      migrateState.error = '旧版本（' + base + '）里没有读到任何账目、收入或日记。如果旧版本刚更新、数据还没同步过去，请先用旧版本记一笔再试。';
       refreshBackupSheet();
       return;
     }
@@ -3683,6 +3973,9 @@
       case 'new-expense':
         openExpenseSheet(null, { date: state.ledgerMode === 'day' ? state.ledgerDate : state.today });
         break;
+      case 'new-income':
+        openIncomeSheet(null, { date: state.ledgerMode === 'day' ? state.ledgerDate : state.today });
+        break;
       case 'new-expense-shot':
         openScreenshotSheet({ autoPick: true });
         break;
@@ -3695,6 +3988,11 @@
       case 'edit-expense': {
         const e = findExpense(el.dataset.id);
         if (e) openExpenseSheet(e);
+        break;
+      }
+      case 'edit-income': {
+        const e = findIncome(el.dataset.id);
+        if (e) openIncomeSheet(e);
         break;
       }
       case 'new-diary':

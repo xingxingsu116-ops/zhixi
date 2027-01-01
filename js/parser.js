@@ -109,6 +109,44 @@
     }
   };
 
+  /* ---------- 收入分类关键词（收入记账用，与支出分类分开） ---------- */
+
+  const INCOME_CATEGORY_ORDER = ['salary', 'bonus', 'parttime', 'invest', 'reimburse', 'redpacket', 'refund'];
+
+  const INCOME_RULES = {
+    salary: {
+      strong: [
+        '工资', '薪水', '薪资', '月薪', '底薪', '基本工资', '发工资', '发薪', '工资到账', '薪酬', '工钱',
+        '劳务费', '课时费', '日薪', '时薪', '年薪', '公积金', '津贴', '补助', '补贴', '岗位工资', '绩效工资'
+      ],
+      weak: ['薪']
+    },
+    bonus: {
+      strong: ['奖金', '年终奖', '绩效', '提成', '全勤奖', '优秀员工奖', '奖励', '中奖', '抽奖', '佣金', '返佣', '年终奖金', '季度奖'],
+      weak: ['奖']
+    },
+    parttime: {
+      strong: ['兼职', '外快', '私活', '副业', '接单', '稿费', '兼职收入', '打工', '临时工', '代课', '家教', '跑腿', '副业收入', '闲鱼', '二手'],
+      weak: ['赚']
+    },
+    invest: {
+      strong: ['理财', '利息', '收益', '分红', '基金', '股票', '余额宝', '零钱通', '定期', '理财产品', '国债', '债券', '股息', '理财收益', '基金收益', '存款利息', '活期利息', '投资'],
+      weak: []
+    },
+    reimburse: {
+      strong: ['报销', '差旅报销', '费用报销', '医药费报销', '医保报销', '报销款', '报销到账', '垫付报销'],
+      weak: []
+    },
+    redpacket: {
+      strong: ['红包', '礼金', '压岁钱', '收红包', '抢红包', '微信红包', '份子钱', '随礼', '礼金收入', '打赏', '赞赏', '礼物钱', '彩礼'],
+      weak: []
+    },
+    refund: {
+      strong: ['退款', '退货', '返现', '返利', '退回', '退费', '退款到账', '赔款', '赔偿', '理赔', '价保', '退差价'],
+      weak: []
+    }
+  };
+
   /* ---------- 中文数字 ---------- */
 
   const CN_DIGITS = { '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
@@ -187,6 +225,29 @@
     let best = null;
     let bestScore = 0;
     CATEGORY_ORDER.forEach(function (key) {
+      const s = scores[key] || 0;
+      if (s > bestScore) { best = key; bestScore = s; }
+    });
+    return best;
+  }
+
+  function inferIncomeCategory(text) {
+    if (!text) return null;
+    const scores = {};
+    Object.keys(INCOME_RULES).forEach(function (key) {
+      const rules = INCOME_RULES[key];
+      let score = 0;
+      (rules.strong || []).forEach(function (kw) {
+        if (text.indexOf(kw) !== -1) score += 3 + kw.length * 0.25;
+      });
+      (rules.weak || []).forEach(function (kw) {
+        if (text.indexOf(kw) !== -1) score += 1;
+      });
+      if (score > 0) scores[key] = score;
+    });
+    let best = null;
+    let bestScore = 0;
+    INCOME_CATEGORY_ORDER.forEach(function (key) {
       const s = scores[key] || 0;
       if (s > bestScore) { best = key; bestScore = s; }
     });
@@ -402,7 +463,7 @@
    * @param {Date} [now] 用于计算「今天/昨天/前天」，默认当前时间
    * @returns {{amountCents:number|null, amountText:string, purpose:string, category:string|null, date:string|null, hasAmount:boolean}}
    */
-  function parseExpenseText(raw, now) {
+  function parseLedgerText(raw, now, kind) {
     const current = now instanceof Date ? now : new Date();
     const today = formatDateStr(current);
     let text = normalizeText(raw).trim();
@@ -450,7 +511,7 @@
       }
       amountCents = win.cents;
     }
-    const category = inferCategory(purpose);
+    const category = kind === 'income' ? inferIncomeCategory(purpose) : inferCategory(purpose);
 
     return {
       amountCents: amountCents,
@@ -463,9 +524,20 @@
     };
   }
 
+  function parseExpenseText(raw, now) {
+    return parseLedgerText(raw, now, 'expense');
+  }
+
+  /** 一句话记收入：如「工资8000元」「昨天收红包200元」「兼职收入500」 */
+  function parseIncomeText(raw, now) {
+    return parseLedgerText(raw, now, 'income');
+  }
+
   return {
     parseExpenseText: parseExpenseText,
+    parseIncomeText: parseIncomeText,
     inferCategory: inferCategory,
+    inferIncomeCategory: inferIncomeCategory,
     cnToNumber: cnToNumber
   };
 });
