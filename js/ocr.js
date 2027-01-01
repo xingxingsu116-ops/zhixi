@@ -23,7 +23,7 @@
       .replace(/[．]/g, '.')
       .replace(/[，]/g, ',')
       .replace(/[￥]/g, '¥')
-      .replace(/[−–—﹣]/g, '-')
+      .replace(/[−–—﹣－‒‐‑]/g, '-')
       .replace(/[：]/g, ':')
       .replace(/\u3000/g, ' ')
       .replace(/[ \t]+/g, ' ')
@@ -31,6 +31,8 @@
       .replace(/¥\s*[lI|丨]\s*(?=[\d.])/g, '¥1')
       .replace(/([\d¥.,])[Oo](?=[\d.,]|$|[^\w])/g, function (m0, p1) { return p1 + '0'; })
       .replace(/([.,])[Oo](?=$|[^\w])/g, function (m0, p1) { return p1 + '0'; })
+      // OCR 把小数点读成逗号：18,50 → 18.50（千分位的 1,234.50 不受影响，因为逗号后有 3 位数字）
+      .replace(/(\d),(\d{2})(?!\d)/g, '$1.$2')
       .replace(/(\d)\s*\.\s*(\d{1,2})(?!\d)/g, '$1.$2');
   }
 
@@ -72,8 +74,8 @@
     let prevLine = '';
 
     for (let i = 0; i < lines.length; i++) {
-      // 付款截图里的负数大金额，OCR 有时把负号识别成「一」，如「一15.00」
-      let line = lines[i].replace(/^一\s*(?=\d+[.,]\d{2}\s*元?[。.]?$)/, '-');
+      // 付款截图里的负数大金额，OCR 有时把负号识别成「一」，如「一15.00」「一 18.50元」
+      let line = lines[i].replace(/^一\s*(?=\d+[.,]\d{2})/, '-');
       line = line.replace(/^[-]\s*一\s*(?=\d)/, '-');
       const pureLine = PURE_MONEY_RE.test(line);
 
@@ -152,6 +154,9 @@
 
   const UI_NOISE = /^(账单详情|暂无更多信息|暂无信息|暂无数据|支付成功|交易成功|付款成功|转账成功|收款成功|已支付|已完成|当前状态|支付状态|交易状态|支付时间|交易时间|创建时间|转账时间|付款时间|支付方式|付款方式|交易单号|商户单号|订单号|账单分类|标签|更多|完成|返回|常见问题|对此订单有疑问|查看账单|全部账单|零钱|零钱通|余额宝|花呗|银行卡|信用卡|储蓄卡|人民币|金额|商品|商户|说明|收款方|付款方|收款方全称|商户全称|商品说明|付款给|转账给|申请退款|查看往来记录|钱去哪了|支付奖励|优惠|明细|账单|全部|当前位置|定位|商家|收款|付款|其他|截图记账|记一笔)$/;
 
+  // 支付渠道 / 方式类文字：微信账单里「商品」一栏常写「微信支付」，这不是真正的用途；也不是商户名
+  const PAYMENT_WORDS = /^(微信支付|支付宝支付|支付宝|微信|零钱|零钱通|余额宝|花呗|银行卡|信用卡|储蓄卡|云闪付|数字人民币|apple\s*pay|银联|美团支付|京东支付|抖音支付|快捷支付|账户余额|余额|零钱支付|花呗分期|分付|月付|白条|微信零钱)$/i;
+
   function cleanValue(value) {
     let v = String(value || '').replace(/\s+/g, ' ').trim();
     v = compactCJK(v);
@@ -188,10 +193,12 @@
 
   function tidyMerchant(name) {
     let v = cleanValue(name);
-    // 去掉括号中的公司/地区后缀：瑞幸咖啡（中国）有限公司 → 瑞幸咖啡
-    v = v.replace(/[（(][^（）()]*(?:公司|中国|集团|分公司)[^（）()]*[）)]/g, '');
+    // 去掉括号中的公司/地区/个体户后缀：瑞幸咖啡（中国）有限公司 → 瑞幸咖啡；××餐饮店（个体工商户）→ ××餐饮店
+    v = v.replace(/[（(][^（）()]*(?:公司|中国|集团|分公司|个体工商户|个体户|工商户|工作室|门市部|经营部)[^（）()]*[）)]/g, '');
     // OCR 把个别汉字识别成短英文乱码：瑞幸咖啡(FE)有限公司 → 瑞幸咖啡有限公司
     v = v.replace(/[（(][A-Za-z]{1,5}[）)]/g, '');
+    // OCR 把长括号截断/漏识别后半截：商户名末尾残留「(ME」「(个体」「(MK」之类的半截括号
+    v = v.replace(/\s*[（(][^（）()]{0,12}$/, '');
     v = v.replace(/(?:股份)?有限公司|有限责任公司|集团有限公司|分公司|集团$/g, '');
     v = v.replace(/(?:网络科技|信息技术|电子商务|餐饮管理|企业管理|文化传媒|商贸|贸易|实业|发展)$/g, '');
     v = v.replace(/科技$/, '');
@@ -210,12 +217,13 @@
       if (!goods && (m = GOODS_LABEL.exec(line))) {
         let v = cleanValue(line.slice(m[0].length));
         if ((!v || ANY_LABEL.test(v)) && i + 1 < lines.length) v = cleanValue(lines[i + 1]);
-        if (!looksLikeData(v) && !ANY_LABEL.test(v)) goods = v;
+        // 「商品：微信支付 / 支付宝 / 零钱」其实只是支付渠道，不算用途，交给后面的商户名
+        if (!looksLikeData(v) && !ANY_LABEL.test(v) && !PAYMENT_WORDS.test(v)) goods = v;
       }
       if (!merchant && (m = MERCHANT_LABEL.exec(line))) {
         let v = cleanValue(line.slice(m[0].length));
         if ((!v || ANY_LABEL.test(v)) && i + 1 < lines.length) v = cleanValue(lines[i + 1]);
-        if (!looksLikeData(v) && !ANY_LABEL.test(v)) merchant = v;
+        if (!looksLikeData(v) && !ANY_LABEL.test(v) && !PAYMENT_WORDS.test(v)) merchant = v;
       }
       if (!payee && (m = PAYEE_LABEL.exec(line))) {
         let v = cleanValue(line.slice(m[0].length));
@@ -255,6 +263,9 @@
       const compactLine = line.replace(/\s+/g, '');
       if (/^[A-Za-z0-9\-_]{6,}$/.test(compactLine) && ((compactLine.match(/\d/g) || []).length >= 4)) continue;
       if (line.length < 2 || line.length > 24) continue;
+      if (PAYMENT_WORDS.test(line)) continue;
+      // 纯短英文乱码（如 OCR 噪声 "ms"、"l="、"(ME"）不当用途
+      if (/^[a-z=+/._()-]{1,6}$/i.test(line) && !/[\u4e00-\u9fff]/.test(line)) continue;
       if (!/[\u4e00-\u9fffA-Za-z]/.test(line)) continue;
       // 单独一行里带金额/时间的不取
       if (/\d+\.\d{2}/.test(line) || /\d{1,2}:\d{2}/.test(line) || /[年月日]/.test(line)) continue;

@@ -2714,7 +2714,7 @@
    * ============================================================ */
 
   const OCR_VENDOR_BASE = 'vendor/tesseract/';
-  const OCR_CACHE_NAME = 'zhixi-v8'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
+  const OCR_CACHE_NAME = 'zhixi-v9'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
   const OCR_ASSET_FILES = [
     'tesseract.min.js',
     'worker.min.js',
@@ -2768,6 +2768,9 @@
         },
         errorHandler: function (e) { console.warn('OCR worker:', e); }
       });
+      // 用「稀疏文本」模式（PSM 11）：账单截图文字分散、金额大号居中，默认的整页版面分析会把大号金额整行漏掉，
+      // 稀疏文本模式在微信/支付宝/支付成功页上都能完整识别到金额行
+      try { await worker.setParameters({ tessedit_pageseg_mode: '11' }); } catch (err) { console.warn('设置 OCR 模式失败：', err); }
       return worker;
     })();
     ocrWorkerPromise.catch(function () { ocrWorkerPromise = null; });
@@ -2960,7 +2963,7 @@
           '<div class="shot-progress-box">' +
             '<div class="shot-progress-row"><span class="shot-spinner" aria-hidden="true"></span><span id="shotStatus">正在准备…</span></div>' +
             '<div class="shot-bar-track"><div class="shot-bar" id="shotBar"></div></div>' +
-            '<p class="shot-hint">首次使用需要联网加载一次识别组件（约 16MB），之后断网也能识别。</p>' +
+            '<p class="shot-hint">首次使用需要联网下载一次识别组件（约 9MB，按当前设备只下需要的部分），之后断网也能识别。</p>' +
           '</div>' +
         '</div>' +
         '<div class="shot-stage" id="shotStageError" hidden>' +
@@ -3107,13 +3110,45 @@
     const worker = await getOcrWorker();
     if (!isActiveShot(token)) return null;
     onProgress('正在识别截图中的文字…', 30);
-    const result = await worker.recognize(canvas);
+    async function recognizeWithMode(psm) {
+      try { await worker.setParameters({ tessedit_pageseg_mode: psm }); } catch (err) { /* ignore */ }
+      const result = await worker.recognize(canvas);
+      return (result && result.data && result.data.text) || '';
+    }
+
+    const rawText = await recognizeWithMode('11');
+    if (!isActiveShot(token)) { ocrProgressHandler = null; return null; }
+    let parsed = window.ZhixiOcr.parseReceiptText(rawText, new Date());
+
+    // 稀疏文本模式仍没识别到金额时，再换两种版面模式补识别一次（有些版式的账单只有某一种模式能读到金额行）
+    if (parsed.amountCents == null) {
+      for (let i = 0; i < 2; i++) {
+        const psm = i === 0 ? '6' : '4';
+        onProgress('正在再次识别截图中的文字… ' + (i + 1) + ' / 2', 45 + i * 15);
+        let more = '';
+        try { more = await recognizeWithMode(psm); } catch (err) { console.warn('补充识别失败（PSM ' + psm + '）：', err); continue; }
+        if (!isActiveShot(token)) { ocrProgressHandler = null; return null; }
+        if (!more.trim()) continue;
+        const alone = window.ZhixiOcr.parseReceiptText(more, new Date());
+        const merged = window.ZhixiOcr.parseReceiptText(rawText + '\n' + more, new Date());
+        const cand = alone.amountCents != null ? alone : (merged.amountCents != null ? merged : null);
+        if (cand) {
+          // 这次识别没给出像样的用途时，用第一次识别到的用途（如商品名）兜底
+          const poorPurpose = !cand.purpose || cand.purpose === '其他消费' || /^[a-zA-Z0-9=+/._()-]{1,6}$/.test(cand.purpose);
+          if (poorPurpose && parsed.purpose && parsed.purpose !== '其他消费' && parsed.purposeSource !== 'none') {
+            cand.purpose = parsed.purpose;
+            cand.category = parsed.category;
+          }
+          parsed = cand;
+          break;
+        }
+      }
+      try { await worker.setParameters({ tessedit_pageseg_mode: '11' }); } catch (err) { /* ignore */ }
+    }
     ocrProgressHandler = null;
     if (!isActiveShot(token)) return null;
-
-    const rawText = (result && result.data && result.data.text) || '';
     warmOcrOfflineCache();
-    return window.ZhixiOcr.parseReceiptText(rawText, new Date());
+    return parsed;
   }
 
   async function handleScreenshotFile(file) {
