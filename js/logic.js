@@ -18,8 +18,13 @@
     { key: 'food', label: '餐饮' },
     { key: 'transport', label: '交通' },
     { key: 'shopping', label: '购物' },
+    { key: 'housing', label: '房租水电' },
+    { key: 'gas', label: '燃气' },
+    { key: 'telecom', label: '通讯' },
+    { key: 'medical', label: '医疗' },
     { key: 'study', label: '学习' },
     { key: 'entertainment', label: '娱乐' },
+    { key: 'social', label: '人情' },
     { key: 'other', label: '其他' }
   ];
   const CATEGORY_KEYS = CATEGORIES.map(function (c) { return c.key; });
@@ -493,6 +498,60 @@
     return validateBackup(obj);
   }
 
+  /* ---------- 合并导入（保留本机现有数据，从旧版本 / 旧手机补充数据） ---------- */
+
+  /**
+   * 按 id 合并两组记录：本机没有的补进来；同一个 id 两边都有时，谁的 updatedAt 更新就保留谁。
+   * @returns {{list:Array, added:number, updated:number, skipped:number}}
+   */
+  function mergeRecords(existingList, incomingList) {
+    const map = new Map();
+    (Array.isArray(existingList) ? existingList : []).forEach(function (x) {
+      if (x && typeof x.id === 'string' && x.id) map.set(x.id, x);
+    });
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+    (Array.isArray(incomingList) ? incomingList : []).forEach(function (x) {
+      if (!x || typeof x.id !== 'string' || !x.id) return;
+      const cur = map.get(x.id);
+      if (!cur) {
+        map.set(x.id, x);
+        added++;
+        return;
+      }
+      const curU = Number(cur.updatedAt) || 0;
+      const incU = Number(x.updatedAt) || 0;
+      if (incU > curU) {
+        map.set(x.id, x);
+        updated++;
+      } else {
+        skipped++;
+      }
+    });
+    return { list: Array.from(map.values()), added: added, updated: updated, skipped: skipped };
+  }
+
+  /**
+   * 把一份已校验的导入数据合并进当前数据。
+   * @param {{expenses:Array, diaries:Array}} current 本机现有数据
+   * @param {{expenses:Array, diaries:Array}} incoming 要导入的数据（validateBackup 的返回值）
+   */
+  function mergeBackups(current, incoming) {
+    current = current || {};
+    incoming = incoming || {};
+    const e = mergeRecords(current.expenses, incoming.expenses);
+    const d = mergeRecords(current.diaries, incoming.diaries);
+    return {
+      expenses: e.list,
+      diaries: d.list,
+      stats: {
+        expenses: { added: e.added, updated: e.updated, skipped: e.skipped },
+        diaries: { added: d.added, updated: d.updated, skipped: d.skipped }
+      }
+    };
+  }
+
   return {
     DAY_MS: DAY_MS,
     BACKUP_FORMAT: BACKUP_FORMAT,
@@ -532,6 +591,8 @@
     computeBackupStatus: computeBackupStatus,
     buildBackup: buildBackup,
     validateBackup: validateBackup,
-    parseBackupText: parseBackupText
+    parseBackupText: parseBackupText,
+    mergeRecords: mergeRecords,
+    mergeBackups: mergeBackups
   };
 });

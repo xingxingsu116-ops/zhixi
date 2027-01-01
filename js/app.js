@@ -53,15 +53,21 @@
     shieldAlert: svg('<path d="M12 3.5 5.5 6v5.2c0 4.1 2.7 7.4 6.5 9.3 3.8-1.9 6.5-5.2 6.5-9.3V6L12 3.5Z"/><path d="M12 8.2v4.2M12 15.3v.2"/>'),
     export: svg('<path d="M12 15.5V4.5M8 8.3l4-4 4 4"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>'),
     import: svg('<path d="M12 4.5v11M8 11.5l4 4 4-4"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>'),
-    lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.5v2"/>')
+    lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.5v2"/>'),
+    transcribe: svg('<path d="M5 6.2h14M5 10.6h8.5M5 15h5.5"/><path d="M17.2 11.6c.3 2 1.2 2.9 3.2 3.2-2 .3-2.9 1.2-3.2 3.2-.3-2-1.2-2.9-3.2-3.2 2-.3 2.9-1.2 3.2-3.2Z"/>')
   };
 
   const CATEGORY_ICONS = {
     food: svg('<path d="M4 11.5h16a8 8 0 0 1-16 0Z"/><path d="M3 20h18"/><path d="M9 8c0-1.4.9-1.4.9-2.8M14 8c0-1.4.9-1.4.9-2.8"/>'),
     transport: svg('<rect x="5" y="3.5" width="14" height="15" rx="3"/><path d="M5 11h14"/><path d="M8 18.5v2M16 18.5v2"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14.5" r=".9" fill="currentColor" stroke="none"/>'),
     shopping: svg('<path d="M5.8 8.2h12.4l1 11.3H4.8l1-11.3Z"/><path d="M9 8.2V6.5a3 3 0 0 1 6 0v1.7"/>'),
+    housing: svg('<path d="M3.8 10.8 12 3.9l8.2 6.9"/><path d="M5.8 9.4V19a1.2 1.2 0 0 0 1.2 1.2h10a1.2 1.2 0 0 0 1.2-1.2V9.4"/><path d="M13 10.6 10.6 14.4h2.8L11 18.2"/>'),
+    gas: svg('<path d="M12 3.6c.7 3 4.6 4.8 4.6 9.2a4.6 4.6 0 0 1-9.2 0c0-2 .9-3.3 2-4.4.3 1.2.9 1.9 1.6 2.2-.2-2.5.5-4.8 1-7Z"/><path d="M12 17.4a2 2 0 0 1-2-2c0-1.1 1-1.8 2-3.2 1 1.4 2 2.1 2 3.2a2 2 0 0 1-2 2Z"/>'),
+    telecom: svg('<rect x="8" y="3.5" width="9.5" height="17" rx="2.6"/><path d="M11.2 6.6h3.1M11.6 17.5h2.2"/><path d="M5.6 8.6a4.6 4.6 0 0 0 0 6.8M3.2 6.6a7.8 7.8 0 0 0 0 10.8"/>'),
+    medical: svg('<rect x="3.8" y="7" width="16.4" height="12.6" rx="3"/><path d="M9 7V5.6A1.7 1.7 0 0 1 10.7 4h2.6A1.7 1.7 0 0 1 15 5.6V7"/><path d="M12 10.3v5.2M9.4 12.9h5.2"/>'),
     study: svg('<path d="M12 6.8C10.2 5.3 7.7 4.8 4.5 5.2v13c3.2-.4 5.7.1 7.5 1.6 1.8-1.5 4.3-2 7.5-1.6v-13c-3.2-.4-5.7.1-7.5 1.6Z"/><path d="M12 6.8v13"/>'),
     entertainment: svg('<path d="M4 8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.8a1.9 1.9 0 0 0 0 3.4v1.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.8a1.9 1.9 0 0 0 0-3.4V8.5Z"/><path d="M14.5 6.8v2M14.5 11v2M14.5 15.2v2"/>'),
+    social: svg('<rect x="4" y="8.3" width="16" height="4.2" rx="1.1"/><path d="M5.6 12.5v6a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4v-6M12 8.3v11.6"/><path d="M12 8.3c-1.2-2.6-4.5-3-4.5-.9 0 1.3 1.8 1.3 4.5.9Zm0 0c1.2-2.6 4.5-3 4.5-.9 0 1.3-1.8 1.3-4.5.9Z"/>'),
     other: svg('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="8.8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="12" r="1" fill="currentColor" stroke="none"/>')
   };
 
@@ -183,6 +189,20 @@
       try {
         tx = db.transaction(store, 'readwrite');
         tx.objectStore(store).put(record);
+      } catch (err) { reject(err); return; }
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error || new Error('写入失败')); };
+      tx.onabort = function () { reject(tx.error || new Error('写入被中止')); };
+    });
+  }
+
+  function idbPutMany(store, records) {
+    return new Promise(function (resolve, reject) {
+      let tx;
+      try {
+        tx = db.transaction(store, 'readwrite');
+        const os = tx.objectStore(store);
+        records.forEach(function (r) { os.put(r); });
       } catch (err) { reject(err); return; }
       tx.oncomplete = function () { resolve(); };
       tx.onerror = function () { reject(tx.error || new Error('写入失败')); };
@@ -529,7 +549,7 @@
       listHtml = '<div class="empty-card">' +
         '<div class="empty-art" aria-hidden="true">' + ILLOS.emptyLedger + '</div>' +
         '<p class="empty-title">这一天还没有记账</p>' +
-        '<p class="empty-sub">点上面的「记一笔」或「截图记账」，把第一笔记下来。可以直接打字、用话筒说，也可以选一张付款截图自动识别。</p>' +
+        '<p class="empty-sub">点上面的「记一笔」或「截图记账」，把第一笔记下来。可以直接打字、用话筒说，也可以选付款截图自动识别（支持一次选多张）。</p>' +
       '</div>';
     }
 
@@ -843,8 +863,9 @@
         '<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMsg">' +
           '<h2 class="dialog-title" id="dialogTitle">' + escapeHtml(opts.title) + '</h2>' +
           '<p class="dialog-msg" id="dialogMsg">' + escapeHtml(opts.message) + '</p>' +
-          '<div class="dialog-actions">' +
+          '<div class="dialog-actions' + (opts.altLabel ? ' dialog-actions--stack' : '') + '">' +
             (opts.alertOnly ? '' : '<button class="dialog-btn dialog-btn--cancel" type="button" data-dialog="cancel">' + escapeHtml(opts.cancelLabel || '取消') + '</button>') +
+            (opts.altLabel ? '<button class="dialog-btn ' + (opts.altDanger ? 'dialog-btn--danger' : 'dialog-btn--outline') + '" type="button" data-dialog="alt">' + escapeHtml(opts.altLabel) + '</button>' : '') +
             '<button class="dialog-btn ' + (opts.danger ? 'dialog-btn--danger' : 'dialog-btn--primary') + '" type="button" data-dialog="confirm">' + escapeHtml(opts.confirmLabel || '确定') + '</button>' +
           '</div>' +
         '</div>' +
@@ -854,14 +875,15 @@
 
     const overlay = root.firstElementChild;
     const cancelBtn = overlay.querySelector('[data-dialog="cancel"]');
+    const altBtn = overlay.querySelector('[data-dialog="alt"]');
     const confirmBtn = overlay.querySelector('[data-dialog="confirm"]');
 
     overlay.addEventListener('click', function (ev) {
       if (ev.target === overlay) closeDialog(false);
     });
     if (cancelBtn) cancelBtn.addEventListener('click', function () { closeDialog(false); });
-    confirmBtn.addEventListener('click', function () {
-      const cb = dialogState && dialogState.onConfirm;
+    function runDialogCallback(key) {
+      const cb = dialogState && dialogState[key];
       closeDialog(true);
       if (cb) {
         try {
@@ -869,7 +891,9 @@
           if (r && typeof r.catch === 'function') r.catch(handleAsyncError);
         } catch (err) { handleAsyncError(err); }
       }
-    });
+    }
+    if (altBtn) altBtn.addEventListener('click', function () { runDialogCallback('onAlt'); });
+    confirmBtn.addEventListener('click', function () { runDialogCallback('onConfirm'); });
 
     try { (cancelBtn || confirmBtn).focus({ preventScroll: true }); } catch (err) { /* ignore */ }
   }
@@ -935,7 +959,7 @@
           '</div>' +
           '<div class="field" id="fieldPurpose">' +
             '<label class="field-label" for="purposeInput">用途</label>' +
-            '<input class="text-input" id="purposeInput" type="text" autocomplete="off" enterkeyhint="done" maxlength="' + PURPOSE_MAX_LEN + '" placeholder="比如：午饭、打车、买书" value="' + escapeHtml(purposeVal) + '" aria-describedby="purposeError">' +
+            '<input class="text-input" id="purposeInput" type="text" autocomplete="off" enterkeyhint="done" maxlength="' + PURPOSE_MAX_LEN + '" placeholder="比如：午饭、打车、房租、燃气费" value="' + escapeHtml(purposeVal) + '" aria-describedby="purposeError">' +
             '<p class="field-error" id="purposeError" hidden></p>' +
           '</div>' +
           '<fieldset class="field field-category" id="fieldCategory">' +
@@ -1390,6 +1414,8 @@
       dirty: false,
       audio: initialAudio,
       mode: 'text',
+      transcript: '',
+      autoTranscript: null,
       beforeClose: function () { if (recState.recording) stopRecording(); }
     };
 
@@ -1417,15 +1443,23 @@
         '<div class="diary-pane diary-pane--audio" id="diaryAudioPane" hidden>' +
           '<p class="rec-status" id="recStatus">点下面的按钮开始录音</p>' +
           '<div class="rec-timer" id="recTimer">00:00</div>' +
+          '<p class="rec-live" id="recLiveText" hidden></p>' +
           '<button class="rec-btn" type="button" id="recBtn" aria-label="开始录音"><span class="rec-icon" aria-hidden="true"></span></button>' +
           '<div class="rec-preview" id="recPreview" hidden>' +
             '<audio class="rec-audio" id="recAudio" controls preload="metadata"></audio>' +
             '<div class="rec-actions">' +
+              '<button class="quick-chip quick-chip--accent" type="button" id="recTranscribeBtn">' + ICONS.transcribe + '<span>转文字</span></button>' +
               '<button class="quick-chip" type="button" id="recReplaceBtn">重录</button>' +
               '<button class="quick-chip quick-chip--danger" type="button" id="recDeleteBtn">删除录音</button>' +
             '</div>' +
+            '<div class="rec-transcript" id="recTranscript" hidden>' +
+              '<p class="rec-transcript-label">转文字结果</p>' +
+              '<p class="rec-transcript-text" id="recTranscriptText"></p>' +
+              '<p class="rec-transcript-note" id="recTranscriptNote"></p>' +
+            '</div>' +
+            '<p class="rec-transcribe-msg" id="recTranscribeMsg" hidden></p>' +
           '</div>' +
-          '<p class="rec-hint" id="recHint">像语音备忘录一样录音，可回放、重录或删除；录音只保存在这台手机上。录音不会自动转成文字，需要文字时切到「文字」用键盘话筒或打字。</p>' +
+          '<p class="rec-hint" id="recHint">录好后点「转文字」，像微信语音一样把说的话转成文字并写入这篇日记，也可以回放、重录或删除；录音只保存在这台手机上。</p>' +
           '<p class="field-error" id="recError" hidden></p>' +
         '</div>' +
       '</div>' +
@@ -1437,7 +1471,7 @@
 
     const overlay = createSheet(html, {
       type: 'diary',
-      cleanupExtra: function () { hardStopRecorder(); }
+      cleanupExtra: function () { hardStopRecorder(); hardStopSpeech(); }
     });
     const ta = overlay.querySelector('#diaryText');
     const count = overlay.querySelector('#diaryCount');
@@ -1455,6 +1489,398 @@
     const recTimer = overlay.querySelector('#recTimer');
     const recReplaceBtn = overlay.querySelector('#recReplaceBtn');
     const recDeleteBtn = overlay.querySelector('#recDeleteBtn');
+    const recLiveText = overlay.querySelector('#recLiveText');
+    const recTranscribeBtn = overlay.querySelector('#recTranscribeBtn');
+    const recTranscript = overlay.querySelector('#recTranscript');
+    const recTranscriptText = overlay.querySelector('#recTranscriptText');
+    const recTranscriptNote = overlay.querySelector('#recTranscriptNote');
+    const recTranscribeMsg = overlay.querySelector('#recTranscribeMsg');
+
+    /* —— 语音转文字（优先使用浏览器内置语音识别，失败时外放录音再识别一遍） —— */
+    const speech = {
+      token: 0,
+      mode: '',            // 'live' 录音时同步听写 | 'replay' 外放已录好的录音再识别
+      wantLive: false,
+      replayActive: false,
+      converting: false,
+      fatal: false,
+      rec: null,
+      doneText: '',
+      sessionFinal: '',
+      sessionInterim: '',
+      error: '',
+      msg: '',
+      pendingLive: '',     // 最近一次录音时同步听写到的文字，等用户点「转文字」再展示
+      restartTimer: null,
+      watchdog: null
+    };
+
+    function getSpeechCtor() {
+      try { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+      catch (err) { return null; }
+    }
+
+    function joinSpeechParts(parts) {
+      let out = '';
+      parts.forEach(function (p) {
+        const t = String(p || '').replace(/\s+/g, ' ').trim();
+        if (!t) return;
+        if (!out) { out = t; return; }
+        const lastCh = out.charAt(out.length - 1);
+        const firstCh = t.charAt(0);
+        const needSpace = /[A-Za-z0-9.,!?]/.test(lastCh) && /[A-Za-z0-9]/.test(firstCh);
+        out += (needSpace ? ' ' : '') + t;
+      });
+      return out;
+    }
+
+    function speechTextNow() {
+      return joinSpeechParts([speech.doneText, speech.sessionFinal, speech.sessionInterim]).slice(0, DIARY_MAX_LEN);
+    }
+
+    function foldSessionFinal() {
+      // 有的浏览器（如 iOS 上的 WebKit）只给最终结果，有的只来得及给临时结果；结束这一轮时把两者中可用的那段收好
+      let piece = speech.sessionFinal;
+      if (!piece && speech.sessionInterim) piece = speech.sessionInterim;
+      if (piece) speech.doneText = joinSpeechParts([speech.doneText, piece]);
+      speech.sessionFinal = '';
+      speech.sessionInterim = '';
+    }
+
+    function clearSpeechTimers() {
+      if (speech.restartTimer) { window.clearTimeout(speech.restartTimer); speech.restartTimer = null; }
+      if (speech.watchdog) { window.clearTimeout(speech.watchdog); speech.watchdog = null; }
+    }
+
+    function detachRecognition(abort) {
+      const rec = speech.rec;
+      speech.rec = null;
+      if (!rec) return;
+      try { rec.onresult = null; rec.onerror = null; rec.onend = null; } catch (err) { /* ignore */ }
+      try {
+        if (abort) { if (typeof rec.abort === 'function') rec.abort(); else rec.stop(); }
+      } catch (err) { try { rec.stop(); } catch (e) { /* ignore */ } }
+    }
+
+    function hardStopSpeech() {
+      speech.token++;
+      speech.wantLive = false;
+      speech.replayActive = false;
+      speech.converting = false;
+      speech.mode = '';
+      clearSpeechTimers();
+      detachRecognition(true);
+      try { recAudio.pause(); } catch (err) { /* ignore */ }
+    }
+
+    function transcribeErrorText(code) {
+      if (code === 'not-allowed' || code === 'service-not-allowed') return '没有麦克风或语音识别权限。请到 iPhone「设置 → 隐私与安全性」里允许朝夕记使用麦克风和语音识别后再试。';
+      if (code === 'network') return '语音转文字需要联网：当前网络连不上系统的语音识别服务，请检查网络后再试，或切到「文字」用键盘上的话筒说。';
+      if (code === 'language-not-supported') return '当前浏览器不支持中文语音识别，请用 iPhone 的 Safari 打开朝夕记再试。';
+      if (code === 'audio-capture') return '没有检测到可用的麦克风，无法转文字。';
+      if (code === 'unsupported') return '当前浏览器不支持语音转文字，请用 iPhone 的 Safari 打开朝夕记再试，或切到「文字」用键盘上的话筒说。';
+      if (code === 'play-failed') return '无法外放录音进行转文字，请点一下播放按钮后再试，或切到「文字」输入。';
+      if (code === 'timeout') return '转文字超时了，请重试，或切到「文字」用键盘上的话筒说。';
+      if (code === 'start-failed') return '语音识别启动失败，请重试。';
+      return '没有听清录音里的内容，请靠近手机、调高音量后再试，或改用「文字」输入。';
+    }
+
+    function updateLiveText() {
+      const text = recState.recording ? speechTextNow() : '';
+      if (text) {
+        recLiveText.textContent = text;
+        recLiveText.hidden = false;
+      } else {
+        recLiveText.textContent = '';
+        recLiveText.hidden = true;
+      }
+    }
+
+    function updateTranscribeUi() {
+      const audio = normalizeDiaryAudio(sheetDraft && sheetDraft.audio);
+      recTranscribeBtn.disabled = !audio || recState.recording;
+      recTranscribeBtn.classList.toggle('is-working', speech.converting);
+      const label = recTranscribeBtn.querySelector('span');
+      if (label) label.textContent = speech.converting ? '停止转文字' : '转文字';
+      recTranscribeBtn.setAttribute('aria-label', speech.converting ? '停止转文字' : '把录音转成文字');
+      recReplaceBtn.disabled = speech.converting;
+      recDeleteBtn.disabled = speech.converting;
+      const t = sheetDraft && sheetDraft.transcript;
+      if (t) {
+        recTranscript.hidden = false;
+        recTranscriptText.textContent = t;
+        recTranscriptNote.textContent = '已写入日记文字，可切到「文字」里修改';
+      } else {
+        recTranscript.hidden = true;
+        recTranscriptText.textContent = '';
+        recTranscriptNote.textContent = '';
+      }
+      if (speech.msg) {
+        recTranscribeMsg.textContent = speech.msg;
+        recTranscribeMsg.hidden = false;
+      } else {
+        recTranscribeMsg.textContent = '';
+        recTranscribeMsg.hidden = true;
+      }
+    }
+
+    function removeAutoTranscript() {
+      const a = sheetDraft && sheetDraft.autoTranscript;
+      if (!a) return;
+      if (ta.value === a.after) {
+        ta.value = a.before;
+        updateCount();
+        updateBothNote();
+      }
+      sheetDraft.autoTranscript = null;
+    }
+
+    function applyTranscript(rawText) {
+      const text = String(rawText || '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim().slice(0, DIARY_MAX_LEN);
+      if (!text) return false;
+      sheetDraft.transcript = text;
+      speech.msg = '';
+      const before = ta.value;
+      let after = before;
+      if (!before.trim()) {
+        after = text;
+      } else if (before.indexOf(text) === -1) {
+        after = before.replace(/\s+$/, '') + '\n' + text;
+      }
+      if (after !== before) {
+        sheetDraft.autoTranscript = { before: before, after: after };
+        ta.value = after.slice(0, DIARY_MAX_LEN);
+        sheetDraft.dirty = true;
+      }
+      updateCount();
+      updateBothNote();
+      updateTranscribeUi();
+      return true;
+    }
+
+    function resetTranscriptForNewAudio() {
+      removeAutoTranscript();
+      sheetDraft.transcript = '';
+      speech.pendingLive = '';
+      speech.msg = '';
+      updateTranscribeUi();
+    }
+
+    function finishReplay(token, silent) {
+      if (token !== speech.token || !speech.converting) return;
+      speech.converting = false;
+      speech.replayActive = false;
+      speech.mode = '';
+      speech.token++;
+      clearSpeechTimers();
+      detachRecognition(true);
+      try { recAudio.pause(); } catch (err) { /* ignore */ }
+      try { if (recAudio.currentTime) recAudio.currentTime = 0; } catch (err) { /* ignore */ }
+      foldSessionFinal();
+      const text = speechTextNow();
+      if (text) {
+        applyTranscript(text);
+      } else if (!silent) {
+        speech.msg = transcribeErrorText(speech.error);
+      }
+      updateTranscribeUi();
+      updateRecStatus();
+    }
+
+    function spawnRecognition(token, mode) {
+      if (token !== speech.token) return;
+      const Ctor = getSpeechCtor();
+      if (!Ctor) { speech.error = 'unsupported'; return; }
+      let rec;
+      try { rec = new Ctor(); }
+      catch (err) { speech.error = 'start-failed'; return; }
+      speech.rec = rec;
+      speech.sessionFinal = '';
+      speech.sessionInterim = '';
+      try {
+        rec.lang = 'zh-CN';
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+      } catch (err) { /* 使用默认设置 */ }
+
+      rec.onresult = function (ev) {
+        if (token !== speech.token) return;
+        let finals = '';
+        let interim = '';
+        try {
+          const results = (ev && ev.results) || [];
+          for (let i = 0; i < results.length; i++) {
+            const r = results[i];
+            const txt = r && r[0] ? String(r[0].transcript || '') : '';
+            if (r && r.isFinal) finals += txt;
+            else interim += txt;
+          }
+        } catch (err) { return; }
+        speech.sessionFinal = finals;
+        speech.sessionInterim = interim;
+        if (mode === 'live') updateLiveText();
+      };
+
+      rec.onerror = function (ev) {
+        if (token !== speech.token) return;
+        const code = ev && ev.error ? String(ev.error) : 'error';
+        if (code === 'no-speech' || code === 'aborted') return; // 会自动触发 onend，按正常流程重启或结束
+        speech.error = code;
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'language-not-supported' || code === 'audio-capture' || code === 'network') {
+          speech.fatal = true;
+          if (mode === 'replay' && speech.converting) finishReplay(token);
+        }
+      };
+
+      rec.onend = function () {
+        if (token !== speech.token) return;
+        if (speech.rec === rec) speech.rec = null;
+        foldSessionFinal();
+        if (mode === 'live') {
+          if (speech.wantLive && recState.recording && !speech.fatal) {
+            speech.restartTimer = window.setTimeout(function () { spawnRecognition(token, 'live'); }, 200);
+          }
+        } else if (mode === 'replay') {
+          if (speech.replayActive && speech.converting && !speech.fatal) {
+            speech.restartTimer = window.setTimeout(function () { spawnRecognition(token, 'replay'); }, 180);
+          }
+        }
+      };
+
+      try { rec.start(); }
+      catch (err) {
+        speech.error = 'start-failed';
+        if (speech.rec === rec) speech.rec = null;
+        if (mode === 'replay' && speech.converting) finishReplay(token);
+      }
+    }
+
+    function startLiveSpeech() {
+      speech.pendingLive = '';
+      speech.doneText = '';
+      speech.sessionFinal = '';
+      speech.sessionInterim = '';
+      speech.error = '';
+      speech.fatal = false;
+      speech.mode = 'live';
+      const Ctor = getSpeechCtor();
+      if (!Ctor) { speech.wantLive = false; speech.error = 'unsupported'; return; }
+      speech.wantLive = true;
+      const token = ++speech.token;
+      spawnRecognition(token, 'live');
+    }
+
+    function stopLiveSpeech() {
+      speech.wantLive = false;
+      if (speech.restartTimer) { window.clearTimeout(speech.restartTimer); speech.restartTimer = null; }
+      const rec = speech.rec;
+      if (!rec || speech.fatal) {
+        speech.token++;
+        detachRecognition(true);
+        foldSessionFinal();
+        return Promise.resolve(speechTextNow());
+      }
+      return new Promise(function (resolve) {
+        let settled = false;
+        function done() {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          foldSessionFinal();
+          speech.token++;
+          detachRecognition(true);
+          resolve(speechTextNow());
+        }
+        const timer = window.setTimeout(done, 800);
+        const prevOnEnd = rec.onend;
+        rec.onend = function (ev) {
+          try { if (typeof prevOnEnd === 'function') prevOnEnd(ev); } catch (err) { /* ignore */ }
+          done();
+        };
+        try { rec.stop(); } catch (err) { done(); }
+      });
+    }
+
+    function stopReplayRecognition(token) {
+      const rec = speech.rec;
+      if (!rec || speech.fatal) { finishReplay(token); return; }
+      let settled = false;
+      function done() {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (token === speech.token) finishReplay(token);
+      }
+      const timer = window.setTimeout(done, 700);
+      const prevOnEnd = rec.onend;
+      rec.onend = function (ev) {
+        try { if (typeof prevOnEnd === 'function') prevOnEnd(ev); } catch (err) { /* ignore */ }
+        done();
+      };
+      try { rec.stop(); } catch (err) { done(); }
+    }
+
+    function startReplayTranscription() {
+      const audio = normalizeDiaryAudio(sheetDraft.audio);
+      if (!audio || speech.converting) return;
+      speech.msg = '';
+      const Ctor = getSpeechCtor();
+      if (!Ctor) {
+        speech.msg = transcribeErrorText('unsupported');
+        updateTranscribeUi();
+        return;
+      }
+      const token = ++speech.token;
+      clearSpeechTimers();
+      speech.mode = 'replay';
+      speech.converting = true;
+      speech.replayActive = true;
+      speech.fatal = false;
+      speech.error = '';
+      speech.doneText = '';
+      speech.sessionFinal = '';
+      speech.sessionInterim = '';
+      updateTranscribeUi();
+      updateRecStatus();
+      spawnRecognition(token, 'replay');
+      if (!speech.converting || token !== speech.token) return;
+      try { recAudio.pause(); } catch (err) { /* ignore */ }
+      try { recAudio.currentTime = 0; } catch (err) { /* ignore */ }
+      try { recAudio.volume = 1; } catch (err) { /* ignore */ }
+      let playResult = null;
+      try { playResult = recAudio.play(); } catch (err) { playResult = null; }
+      if (playResult && typeof playResult.catch === 'function') {
+        playResult.catch(function () {
+          if (token !== speech.token || !speech.converting) return;
+          speech.error = 'play-failed';
+          finishReplay(token);
+        });
+      }
+      const secs = Math.max(1, Number(audio.duration) || 1);
+      speech.watchdog = window.setTimeout(function () {
+        if (token !== speech.token || !speech.converting) return;
+        if (!speech.error) speech.error = 'timeout';
+        finishReplay(token);
+      }, secs * 1000 + 20000);
+    }
+
+    function cancelReplayTranscription() {
+      const token = speech.token;
+      speech.replayActive = false;
+      speech.error = '';
+      finishReplay(token, true);
+      if (!sheetDraft.transcript) {
+        speech.msg = '已停止转文字。';
+        updateTranscribeUi();
+      }
+    }
+
+    recAudio.addEventListener('ended', function () {
+      if (!speech.converting || speech.mode !== 'replay' || !speech.replayActive) return;
+      speech.replayActive = false;
+      stopReplayRecognition(speech.token);
+    });
 
     function clearErrors() {
       errEl.hidden = true; errEl.textContent = '';
@@ -1474,6 +1900,7 @@
     function setMode(mode) {
       if (mode !== 'text' && mode !== 'audio') return;
       if (recState.recording) stopRecording();
+      if (speech.converting) cancelReplayTranscription();
       sheetDraft.mode = mode;
       textPane.hidden = mode !== 'text';
       audioPane.hidden = mode !== 'audio';
@@ -1485,6 +1912,19 @@
       clearErrors();
     }
 
+    function updateRecStatus() {
+      const audio = normalizeDiaryAudio(sheetDraft && sheetDraft.audio);
+      if (recState.recording) {
+        recStatus.textContent = '正在录音… 再次点按钮停止（最长 5 分钟）';
+      } else if (audio) {
+        recStatus.textContent = speech.converting
+          ? ('正在转文字…正在外放录音（约 ' + formatDuration(audio.duration) + '），请调高音量并保持安静')
+          : ('录音已录好 · 时长 ' + formatDuration(audio.duration));
+      } else {
+        recStatus.textContent = '点下面的按钮开始录音';
+      }
+    }
+
     function updateRecUi() {
       const audio = normalizeDiaryAudio(sheetDraft.audio);
       if (recState.recording) {
@@ -1493,7 +1933,6 @@
         recBtn.setAttribute('aria-label', '停止录音');
         recBtn.hidden = false;
         recPreview.hidden = true;
-        recStatus.textContent = '正在录音… 再次点按钮停止（最长 5 分钟）';
         recTimer.textContent = formatDuration((Date.now() - recState.startedAt) / 1000);
       } else if (audio) {
         audioPane.classList.remove('is-recording');
@@ -1504,7 +1943,6 @@
         const src = 'data:' + audio.mime + ';base64,' + audio.data;
         if (recAudio.getAttribute('src') !== src) recAudio.src = src;
         recTimer.textContent = formatDuration(audio.duration);
-        recStatus.textContent = '录音已录好 · 时长 ' + formatDuration(audio.duration);
       } else {
         audioPane.classList.remove('is-recording');
         recBtn.classList.remove('is-recording');
@@ -1512,11 +1950,13 @@
         recBtn.hidden = false;
         recPreview.hidden = true;
         recTimer.textContent = '00:00';
-        recStatus.textContent = '点下面的按钮开始录音';
         if (recAudio.getAttribute('src')) {
           try { recAudio.pause(); recAudio.removeAttribute('src'); recAudio.load(); } catch (err) { /* ignore */ }
         }
       }
+      updateRecStatus();
+      updateLiveText();
+      updateTranscribeUi();
       updateBothNote();
     }
 
@@ -1544,16 +1984,20 @@
         showError('这台设备或浏览器不支持录音，请改用「文字」模式。');
         return;
       }
+      // 在点击事件里同步启动语音听写（满足 iOS Safari 对用户手势的要求）；若与录音冲突会自动退回「录完再转文字」
+      startLiveSpeech();
       const token = ++recState.token;
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (err) {
+        if (speech.wantLive || speech.rec) stopLiveSpeech();
         if (token === recState.token) showError(friendlyMicError(err));
         return;
       }
       if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing || sheetDraft.mode !== 'audio') {
         try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) { /* ignore */ }
+        if (speech.wantLive || speech.rec) stopLiveSpeech();
         return;
       }
       let recorder;
@@ -1564,6 +2008,7 @@
         try { recorder = new window.MediaRecorder(stream); }
         catch (err2) {
           try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+          if (speech.wantLive || speech.rec) stopLiveSpeech();
           showError('无法开始录音，请改用「文字」模式。');
           return;
         }
@@ -1602,6 +2047,8 @@
       recState.recording = false;
       if (recState.timer) { window.clearInterval(recState.timer); recState.timer = null; }
       recTimer.textContent = formatDuration((Date.now() - recState.startedAt) / 1000);
+      // 结束同步听写并等它把最后几个字吐出来（最多 0.8 秒）
+      const livePromise = stopLiveSpeech();
       return new Promise(function (resolve) {
         let done = false;
         async function finalize() {
@@ -1624,8 +2071,11 @@
           }
           try {
             const data = await blobToBase64(blob);
+            const liveText = await livePromise;
             if (token !== recState.token || !activeSheet || activeSheet.type !== 'diary' || activeSheet.closing) { resolve(); return; }
+            resetTranscriptForNewAudio();
             sheetDraft.audio = { mime: mime, data: data, duration: duration };
+            speech.pendingLive = liveText || '';
             sheetDraft.dirty = true;
             clearErrors();
             updateRecUi();
@@ -1647,6 +2097,7 @@
     // —— 事件绑定 ——
     ta.addEventListener('input', function () {
       sheetDraft.dirty = true;
+      if (sheetDraft.autoTranscript) sheetDraft.autoTranscript = null;
       clearErrors();
       updateCount();
       updateBothNote();
@@ -1665,6 +2116,24 @@
       if (recState.recording) stopRecording();
       else startRecording();
     });
+    recTranscribeBtn.addEventListener('click', function () {
+      if (recState.recording || !sheetDraft) return;
+      if (!normalizeDiaryAudio(sheetDraft.audio)) return;
+      if (speech.converting) { cancelReplayTranscription(); return; }
+      clearErrors();
+      if (sheetDraft.transcript) {
+        speech.msg = '这段录音已经转成文字了，可在下方查看，或切到「文字」里修改。';
+        updateTranscribeUi();
+        return;
+      }
+      if (speech.pendingLive) {
+        const live = speech.pendingLive;
+        speech.pendingLive = '';
+        applyTranscript(live);
+        return;
+      }
+      startReplayTranscription();
+    });
     recReplaceBtn.addEventListener('click', function () {
       if (recState.recording) return;
       openDialog({
@@ -1673,6 +2142,7 @@
         confirmLabel: '重新录',
         cancelLabel: '取消',
         onConfirm: function () {
+          resetTranscriptForNewAudio();
           sheetDraft.audio = null;
           sheetDraft.dirty = true;
           clearErrors();
@@ -1690,6 +2160,7 @@
         cancelLabel: '取消',
         danger: true,
         onConfirm: function () {
+          resetTranscriptForNewAudio();
           sheetDraft.audio = null;
           sheetDraft.dirty = true;
           clearErrors();
@@ -1812,7 +2283,7 @@
    * ============================================================ */
 
   const OCR_VENDOR_BASE = 'vendor/tesseract/';
-  const OCR_CACHE_NAME = 'zhixi-v5'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
+  const OCR_CACHE_NAME = 'zhixi-v6'; // 必须与 sw.js 的 CACHE_VERSION 保持一致
   const OCR_ASSET_FILES = [
     'tesseract.min.js',
     'worker.min.js',
@@ -1975,13 +2446,13 @@
         '<button class="sheet-close" type="button" data-action="sheet-close" aria-label="关闭">' + ICONS.close + '</button>' +
       '</div>' +
       '<div class="sheet-body">' +
-        '<input type="file" id="shotFile" class="shot-file" accept="image/*" aria-label="选择付款截图">' +
+        '<input type="file" id="shotFile" class="shot-file" accept="image/*" multiple aria-label="选择付款截图，可多选">' +
         '<div class="shot-stage" id="shotStageIdle">' +
           '<label class="shot-pick" for="shotFile">' +
             '<span class="shot-pick-icon" aria-hidden="true">' + ICONS.image + '</span>' +
             '<span class="shot-pick-title">选择付款截图</span>' +
-            '<span class="shot-pick-sub">支持微信、支付宝、银行 App 的「账单详情」或「支付成功」页面截图</span>' +
-            '<span class="shot-pick-btn" aria-hidden="true">从相册选择</span>' +
+            '<span class="shot-pick-sub">可同时选择多张，逐张识别后一起核对保存；支持微信、支付宝、银行 App 的「账单详情」或「支付成功」页面截图</span>' +
+            '<span class="shot-pick-btn" aria-hidden="true">从相册选择（可多选）</span>' +
           '</label>' +
         '</div>' +
         '<div class="shot-stage" id="shotStageBusy" hidden>' +
@@ -1999,7 +2470,7 @@
           '<label class="btn btn-primary btn-block" for="shotFile">重新选择截图</label>' +
         '</div>' +
         '<div class="shot-tips">' +
-          '<p>' + ICONS.sparkle + '<span>截图越清晰、只截「账单详情」或「支付成功」页面，识别越准确；识别后还可以在下一步修改。</span></p>' +
+          '<p>' + ICONS.sparkle + '<span>截图越清晰、只截「账单详情」或「支付成功」页面，识别越准确；多张一起选时会逐张识别，再统一核对保存；识别后还可以修改。</span></p>' +
           '<p>' + ICONS.lock + '<span>图片只在这台设备上识别，不会上传到任何服务器，也不会保存原图。</span></p>' +
         '</div>' +
       '</div>' +
@@ -2058,9 +2529,11 @@
     });
     const input = overlay.querySelector('#shotFile');
     input.addEventListener('change', function () {
-      const file = input.files && input.files[0];
+      const files = input.files ? Array.from(input.files) : [];
       input.value = '';
-      if (file) handleScreenshotFile(file);
+      if (!files.length) return;
+      if (files.length === 1) handleScreenshotFile(files[0]);
+      else handleScreenshotFiles(files);
     });
     // 从首页点「截图记账」时，直接在本次点击事件里打开系统相册（少点一次「从相册选择」）；
     // 如果系统拦截了自动弹出，面板仍会显示「从相册选择」按钮可以手动点。
@@ -2069,57 +2542,75 @@
     }
   }
 
+  const SHOT_BATCH_MAX = 20;
+
+  function shotFileError(file) {
+    if (!file) return { title: '没有选择图片', text: '请选择一张付款截图（PNG / JPG 图片）。' };
+    if (file.size > 25 * 1024 * 1024) return { title: '图片太大', text: '请选择 25MB 以内的付款截图。' };
+    const typeOk = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|bmp|heic|heif)$/i.test(file.name || '');
+    if (!typeOk) return { title: '不是图片文件', text: '请选择付款截图（PNG / JPG 图片）。' };
+    return null;
+  }
+
+  function showShotRecognitionError() {
+    const offline = (typeof navigator.onLine === 'boolean' && !navigator.onLine);
+    showShotError('识别失败', offline
+      ? '识别组件还没有在这台设备上加载过，需要先联网一次（约 16MB）。联网后再试，之后断网也能识别。'
+      : '没能完成这次识别，请重新选择截图再试；如果一直失败，可以改用「记一笔」。');
+  }
+
+  /** 识别单张截图，返回 parseReceiptText 的结果；onProgress(文字, 百分比 0~100) 用于刷新进度条 */
+  async function recognizeScreenshot(file, token, onProgress) {
+    if (shotDraft.previewUrl) URL.revokeObjectURL(shotDraft.previewUrl);
+    shotDraft.previewUrl = URL.createObjectURL(file);
+    const preview = activeSheet.overlay.querySelector('#shotPreview');
+    if (preview) preview.src = shotDraft.previewUrl;
+    showShotStage('busy');
+    onProgress('正在准备图片…', 4);
+
+    const loaded = await loadImageFromFile(file);
+    let canvas;
+    try { canvas = prepareOcrCanvas(loaded.img); }
+    finally { URL.revokeObjectURL(loaded.url); }
+    if (!isActiveShot(token)) return null;
+
+    onProgress('正在加载识别组件…', 8);
+    ocrProgressHandler = function (m) {
+      if (!isActiveShot(token)) return;
+      const p = Math.max(0, Math.min(1, Number(m && m.progress) || 0));
+      const st = String((m && m.status) || '');
+      if (/recognizing text/i.test(st)) {
+        onProgress('正在识别截图中的文字… ' + Math.round(p * 100) + '%', 30 + p * 65);
+      } else if (/loading|initializing/i.test(st)) {
+        onProgress('正在加载识别组件… ' + Math.round(p * 100) + '%', Math.min(28, 8 + p * 20));
+      }
+    };
+
+    const worker = await getOcrWorker();
+    if (!isActiveShot(token)) return null;
+    onProgress('正在识别截图中的文字…', 30);
+    const result = await worker.recognize(canvas);
+    ocrProgressHandler = null;
+    if (!isActiveShot(token)) return null;
+
+    const rawText = (result && result.data && result.data.text) || '';
+    warmOcrOfflineCache();
+    return window.ZhixiOcr.parseReceiptText(rawText, new Date());
+  }
+
   async function handleScreenshotFile(file) {
     if (!activeSheet || activeSheet.type !== 'shot' || !shotDraft || shotDraft.busy) return;
-    if (file.size > 25 * 1024 * 1024) {
-      showShotError('图片太大', '请选择 25MB 以内的付款截图。');
-      return;
-    }
-    const typeOk = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|bmp|heic|heif)$/i.test(file.name || '');
-    if (!typeOk) {
-      showShotError('不是图片文件', '请选择一张付款截图（PNG / JPG 图片）。');
+    const bad = shotFileError(file);
+    if (bad) {
+      showShotError(bad.title, bad.text);
       return;
     }
 
     shotDraft.busy = true;
     const token = ++shotDraft.token;
     try {
-      if (shotDraft.previewUrl) URL.revokeObjectURL(shotDraft.previewUrl);
-      shotDraft.previewUrl = URL.createObjectURL(file);
-      const preview = activeSheet.overlay.querySelector('#shotPreview');
-      if (preview) preview.src = shotDraft.previewUrl;
-      showShotStage('busy');
-      setShotStatus('正在准备图片…', 4);
-
-      const loaded = await loadImageFromFile(file);
-      let canvas;
-      try { canvas = prepareOcrCanvas(loaded.img); }
-      finally { URL.revokeObjectURL(loaded.url); }
+      const parsed = await recognizeScreenshot(file, token, setShotStatus);
       if (!isActiveShot(token)) return;
-
-      setShotStatus('正在加载识别组件…', 8);
-      ocrProgressHandler = function (m) {
-        if (!isActiveShot(token)) return;
-        const p = Math.max(0, Math.min(1, Number(m && m.progress) || 0));
-        const st = String((m && m.status) || '');
-        if (/recognizing text/i.test(st)) {
-          setShotStatus('正在识别截图中的文字… ' + Math.round(p * 100) + '%', 30 + p * 65);
-        } else if (/loading|initializing/i.test(st)) {
-          setShotStatus('正在加载识别组件… ' + Math.round(p * 100) + '%', Math.min(28, 8 + p * 20));
-        }
-      };
-
-      const worker = await getOcrWorker();
-      if (!isActiveShot(token)) return;
-      setShotStatus('正在识别截图中的文字…', 30);
-      const result = await worker.recognize(canvas);
-      ocrProgressHandler = null;
-      if (!isActiveShot(token)) return;
-
-      const rawText = (result && result.data && result.data.text) || '';
-      const parsed = window.ZhixiOcr.parseReceiptText(rawText, new Date());
-      warmOcrOfflineCache();
-
       shotDraft.busy = false;
       const prefill = buildOcrPrefill(parsed);
       const targetDate = parsed.date || state.today;
@@ -2131,22 +2622,351 @@
       if (!isActiveShot(token)) return;
       shotDraft.busy = false;
       console.warn('截图识别失败：', err);
-      const offline = (typeof navigator.onLine === 'boolean' && !navigator.onLine);
-      showShotError('识别失败', offline
-        ? '识别组件还没有在这台设备上加载过，需要先联网一次（约 16MB）。联网后再试，之后断网也能识别。'
-        : '没能完成这次识别，请重新选择截图再试；如果一直失败，可以改用「记一笔」。');
+      showShotRecognitionError();
     }
+  }
+
+  /** 多张截图：逐张识别，全部完成后打开批量核对面板 */
+  async function handleScreenshotFiles(files) {
+    if (!activeSheet || activeSheet.type !== 'shot' || !shotDraft || shotDraft.busy) return;
+    const valid = [];
+    let skipped = 0;
+    files.forEach(function (f) { if (shotFileError(f)) skipped++; else valid.push(f); });
+    if (!valid.length) {
+      const firstBad = shotFileError(files[0]);
+      showShotError(firstBad ? firstBad.title : '无法读取图片', firstBad ? firstBad.text : '请选择付款截图（PNG / JPG 图片，25MB 以内）。');
+      return;
+    }
+    if (valid.length > SHOT_BATCH_MAX) {
+      showShotError('一次选太多了', '一次最多同时识别 ' + SHOT_BATCH_MAX + ' 张截图，请分几次选择。');
+      return;
+    }
+
+    shotDraft.busy = true;
+    const token = ++shotDraft.token;
+    const entries = [];
+    try {
+      for (let i = 0; i < valid.length; i++) {
+        const file = valid[i];
+        const label = '第 ' + (i + 1) + ' / ' + valid.length + ' 张：';
+        let parsed = null;
+        let failed = false;
+        try {
+          parsed = await recognizeScreenshot(file, token, function (text, pct) {
+            const share = Math.max(0, Math.min(1, Number(pct) / 100));
+            setShotStatus(label + text, Math.round(((i + share) / valid.length) * 100));
+          });
+        } catch (err) {
+          if (!isActiveShot(token)) return;
+          ocrProgressHandler = null;
+          // 连第一张都识别不了，通常是识别组件加载失败，直接提示错误
+          if (i === 0 && !entries.length) throw err;
+          failed = true;
+          console.warn('截图识别失败（第 ' + (i + 1) + ' 张）：', err);
+        }
+        if (!isActiveShot(token)) return;
+        entries.push(buildBatchEntry(file, failed ? null : parsed));
+      }
+      if (!entries.length) return;
+      shotDraft.busy = false;
+      const opts = { skipped: skipped };
+      closeSheet(true, function () { openBatchExpenseSheet(entries, opts); });
+    } catch (err) {
+      ocrProgressHandler = null;
+      if (!isActiveShot(token)) return;
+      entries.forEach(function (en) { try { if (en.previewUrl) URL.revokeObjectURL(en.previewUrl); } catch (e2) { /* ignore */ } });
+      shotDraft.busy = false;
+      console.warn('截图识别失败：', err);
+      showShotRecognitionError();
+    }
+  }
+
+  /* ---------- 批量核对面板（一次识别多张截图后统一确认） ---------- */
+
+  function buildBatchEntry(file, parsed) {
+    const prefill = parsed
+      ? buildOcrPrefill(parsed)
+      : { amountCents: null, purpose: '', category: '', noteKind: 'warn', note: '' };
+    const cat = CATEGORY_LABELS[prefill.category] ? prefill.category : '';
+    let status = 'ok';
+    if (!parsed) status = 'failed';
+    else if (prefill.amountCents == null) status = 'no-amount';
+    return {
+      previewUrl: URL.createObjectURL(file),
+      amount: prefill.amountCents != null ? L.formatCentsForInput(prefill.amountCents) : '',
+      recognizedCents: prefill.amountCents != null ? prefill.amountCents : null,
+      purpose: prefill.purpose || '',
+      category: cat,
+      date: parsed && parsed.date ? parsed.date : state.today,
+      status: status
+    };
+  }
+
+  function batchBadgeHTML(entry) {
+    if (entry.status === 'ok') {
+      return '<span class="batch-badge is-ok">' + ICONS.checkCircle + '<span>已识别 ¥' + L.formatNumber(entry.recognizedCents) + '</span></span>';
+    }
+    if (entry.status === 'failed') {
+      return '<span class="batch-badge is-warn">' + ICONS.alertTriangle + '<span>识别失败，请手动填写</span></span>';
+    }
+    return '<span class="batch-badge is-warn">' + ICONS.alertTriangle + '<span>未识别出金额，请补充</span></span>';
+  }
+
+  function batchItemsHTML(entries) {
+    return entries.map(function (entry, i) {
+      const catOptions = (entry.category ? '' : '<option value="" selected>请选择</option>') +
+        CATEGORIES.map(function (c) {
+          return '<option value="' + c.key + '"' + (entry.category === c.key ? ' selected' : '') + '>' + c.label + '</option>';
+        }).join('');
+      return '<article class="batch-item" data-index="' + i + '">' +
+        '<div class="batch-item-head">' +
+          '<img class="batch-thumb" src="' + entry.previewUrl + '" alt="第 ' + (i + 1) + ' 张截图">' +
+          '<div class="batch-item-info"><span class="batch-item-name">第 ' + (i + 1) + ' 张</span>' + batchBadgeHTML(entry) + '</div>' +
+          '<button class="batch-remove" type="button" data-batch-remove="' + i + '" aria-label="移除第 ' + (i + 1) + ' 张">' + ICONS.trash + '</button>' +
+        '</div>' +
+        '<div class="batch-amount-row">' +
+          '<label class="batch-label" for="batchAmount' + i + '">金额</label>' +
+          '<div class="amount-box batch-amount-box"><span class="amount-yen" aria-hidden="true">¥</span><input class="amount-input batch-amount" id="batchAmount' + i + '" data-field="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="11" placeholder="0.00" value="' + escapeHtml(entry.amount) + '"></div>' +
+        '</div>' +
+        '<div class="batch-grid">' +
+          '<div class="batch-cell batch-cell--wide"><label class="batch-label" for="batchPurpose' + i + '">用途</label><input class="text-input batch-input" id="batchPurpose' + i + '" data-field="purpose" type="text" autocomplete="off" enterkeyhint="done" maxlength="' + PURPOSE_MAX_LEN + '" placeholder="比如：午饭、房租、燃气费" value="' + escapeHtml(entry.purpose) + '"></div>' +
+          '<div class="batch-cell"><label class="batch-label" for="batchCat' + i + '">分类</label><div class="select-field"><select class="batch-select" id="batchCat' + i + '" data-field="category">' + catOptions + '</select></div></div>' +
+          '<div class="batch-cell"><label class="batch-label" for="batchDate' + i + '">日期</label><div class="native-field batch-date"><input class="date-input" id="batchDate' + i + '" data-field="date" type="date" value="' + entry.date + '"></div></div>' +
+        '</div>' +
+        '<p class="field-error batch-error" data-error hidden></p>' +
+      '</article>';
+    }).join('');
+  }
+
+  function batchExpenseSheetHTML(entries, opts) {
+    const n = entries.length;
+    const skippedNote = opts && opts.skipped
+      ? '<p class="batch-skipped">已跳过 ' + opts.skipped + ' 张无法读取或超过 25MB 的图片，其余 ' + n + ' 张已识别。</p>'
+      : '';
+    return '<section class="sheet sheet--tall sheet--batch" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">' +
+      '<div class="sheet-grip" aria-hidden="true"></div>' +
+      '<div class="sheet-head">' +
+        '<div><h2 class="sheet-title" id="sheetTitle">截图记账 · 共 ' + n + ' 张</h2><p class="sheet-sub" id="batchSub">已从 ' + n + ' 张截图识别，请核对后一起保存</p></div>' +
+        '<button class="sheet-close" type="button" data-action="sheet-close" aria-label="关闭">' + ICONS.close + '</button>' +
+      '</div>' +
+      '<form id="batchForm" novalidate autocomplete="off">' +
+        '<div class="sheet-body">' +
+          skippedNote +
+          '<div class="batch-list" id="batchList">' + batchItemsHTML(entries) + '</div>' +
+          '<p class="batch-tip">' + ICONS.lock + '<span>图片只在这台设备上识别，不会上传到任何服务器，也不会保存原图。</span></p>' +
+        '</div>' +
+        '<div class="sheet-foot">' +
+          '<button class="btn btn-outline" type="button" data-action="sheet-close">取消</button>' +
+          '<button class="btn btn-primary" type="submit" id="saveBatchBtn">全部保存（' + n + ' 笔）</button>' +
+        '</div>' +
+      '</form>' +
+    '</section>';
+  }
+
+  function clearBatchCardError(card) {
+    if (!card) return;
+    card.classList.remove('has-error');
+    const err = card.querySelector('[data-error]');
+    if (err) { err.hidden = true; err.textContent = ''; }
+  }
+
+  function syncBatchEntriesFromDom(overlay) {
+    const cards = Array.from(overlay.querySelectorAll('.batch-item'));
+    const next = [];
+    cards.forEach(function (card) {
+      const entry = sheetDraft.entries[Number(card.dataset.index)];
+      if (!entry) return;
+      const amountEl = card.querySelector('[data-field="amount"]');
+      const purposeEl = card.querySelector('[data-field="purpose"]');
+      const catEl = card.querySelector('[data-field="category"]');
+      const dateEl = card.querySelector('[data-field="date"]');
+      if (amountEl) entry.amount = amountEl.value;
+      if (purposeEl) entry.purpose = purposeEl.value;
+      if (catEl) entry.category = catEl.value;
+      if (dateEl) entry.date = dateEl.value;
+      next.push(entry);
+    });
+    sheetDraft.entries = next;
+  }
+
+  function refreshBatchChrome(overlay) {
+    const n = sheetDraft.entries.length;
+    const title = overlay.querySelector('#sheetTitle');
+    if (title) title.textContent = '截图记账 · 共 ' + n + ' 张';
+    const sub = overlay.querySelector('#batchSub');
+    if (sub) sub.textContent = '已从 ' + n + ' 张截图识别，请核对后一起保存';
+    const saveBtn = overlay.querySelector('#saveBatchBtn');
+    if (saveBtn) saveBtn.textContent = '全部保存（' + n + ' 笔）';
+  }
+
+  function removeBatchItem(index) {
+    if (!activeSheet || activeSheet.type !== 'batch' || !sheetDraft) return;
+    const overlay = activeSheet.overlay;
+    syncBatchEntriesFromDom(overlay);
+    if (sheetDraft.entries.length <= 1) {
+      showToast('至少保留一张截图；不想保存可以直接点「取消」关闭');
+      return;
+    }
+    const removed = sheetDraft.entries.splice(index, 1)[0];
+    if (removed && removed.previewUrl) {
+      try { URL.revokeObjectURL(removed.previewUrl); } catch (err) { /* ignore */ }
+      removed.previewUrl = '';
+    }
+    sheetDraft.dirty = true;
+    const listEl = overlay.querySelector('#batchList');
+    if (listEl) listEl.innerHTML = batchItemsHTML(sheetDraft.entries);
+    refreshBatchChrome(overlay);
+  }
+
+  function openBatchExpenseSheet(entries, opts) {
+    if (activeSheet || !entries || !entries.length) return;
+    lastFocusedBeforeSheet = document.activeElement;
+    opts = opts || {};
+    sheetDraft = {
+      type: 'batch',
+      dirty: false,
+      entries: entries,
+      origin: { mode: state.ledgerMode, date: state.ledgerDate }
+    };
+    const overlay = createSheet(batchExpenseSheetHTML(entries, opts), {
+      type: 'batch',
+      cleanupExtra: function () {
+        entries.forEach(function (en) {
+          if (en.previewUrl) {
+            try { URL.revokeObjectURL(en.previewUrl); } catch (err) { /* ignore */ }
+            en.previewUrl = '';
+          }
+        });
+      }
+    });
+    const form = overlay.querySelector('#batchForm');
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      saveBatchFromForm();
+    });
+    overlay.addEventListener('input', function (ev) {
+      const t = ev.target;
+      if (!t || !t.dataset || !t.dataset.field || !sheetDraft) return;
+      sheetDraft.dirty = true;
+      if (t.dataset.field === 'amount') {
+        const cleaned = sanitizeAmountTyping(t.value);
+        if (cleaned !== t.value) {
+          t.value = cleaned;
+          try { t.setSelectionRange(cleaned.length, cleaned.length); } catch (err) { /* ignore */ }
+        }
+      }
+      clearBatchCardError(t.closest ? t.closest('.batch-item') : null);
+    });
+    overlay.addEventListener('change', function (ev) {
+      const t = ev.target;
+      if (!t || !t.dataset || !t.dataset.field || !sheetDraft) return;
+      sheetDraft.dirty = true;
+      clearBatchCardError(t.closest ? t.closest('.batch-item') : null);
+    });
+    overlay.addEventListener('click', function (ev) {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-batch-remove]') : null;
+      if (!btn) return;
+      ev.preventDefault();
+      removeBatchItem(Number(btn.dataset.batchRemove));
+    });
+  }
+
+  function saveBatchFromForm() {
+    if (!activeSheet || activeSheet.type !== 'batch' || !sheetDraft) return;
+    const overlay = activeSheet.overlay;
+    const cards = Array.from(overlay.querySelectorAll('.batch-item'));
+    if (!cards.length) return;
+    const now = Date.now();
+    const records = [];
+    let firstBad = null;
+    let badCount = 0;
+    cards.forEach(function (card, i) {
+      clearBatchCardError(card);
+      const amountEl = card.querySelector('[data-field="amount"]');
+      const purposeEl = card.querySelector('[data-field="purpose"]');
+      const catEl = card.querySelector('[data-field="category"]');
+      const dateEl = card.querySelector('[data-field="date"]');
+      const raw = amountEl ? amountEl.value.trim() : '';
+      const cents = L.parseAmountToCents(raw);
+      const purpose = purposeEl ? purposeEl.value.trim() : '';
+      const category = catEl ? catEl.value : '';
+      const date = dateEl ? dateEl.value : '';
+      let msg = '';
+      let focusEl = null;
+      if (!raw) { msg = '请填写金额。'; focusEl = amountEl; }
+      else if (cents == null) { msg = '金额格式不对：最多两位小数，且不能超过 99,999,999.99。'; focusEl = amountEl; }
+      else if (cents <= 0) { msg = '金额要大于 0。'; focusEl = amountEl; }
+      else if (!purpose) { msg = '请填写用途。'; focusEl = purposeEl; }
+      else if (!CATEGORY_LABELS[category]) { msg = '请选择分类。'; focusEl = catEl; }
+      else if (!L.isValidDateStr(date)) { msg = '请选择日期。'; focusEl = dateEl; }
+      if (msg) {
+        badCount++;
+        card.classList.add('has-error');
+        const errEl = card.querySelector('[data-error]');
+        if (errEl) { errEl.textContent = '第 ' + (i + 1) + ' 张：' + msg; errEl.hidden = false; }
+        if (!firstBad) firstBad = { card: card, el: focusEl };
+        return;
+      }
+      records.push({
+        id: newId('e'),
+        amountCents: cents,
+        purpose: purpose.slice(0, PURPOSE_MAX_LEN),
+        category: category,
+        date: date,
+        createdAt: now - i,
+        updatedAt: now
+      });
+    });
+    if (firstBad) {
+      if (firstBad.card && typeof firstBad.card.scrollIntoView === 'function') {
+        try { firstBad.card.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { /* ignore */ }
+      }
+      if (firstBad.el) {
+        try { firstBad.el.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      }
+      showToast('还有 ' + badCount + ' 张没填完整，请检查标红的地方');
+      return;
+    }
+    const saveBtn = overlay.querySelector('#saveBatchBtn');
+    if (saveBtn) saveBtn.disabled = true;
+    const totalCents = records.reduce(function (s, r) { return s + r.amountCents; }, 0);
+    const targetDate = records[0].date;
+    idbPutMany('expenses', records).then(function () {
+      records.forEach(function (r) { upsertInArray(state.expenses, r); });
+      closeSheet(true);
+      state.ledgerMode = 'day';
+      state.ledgerDate = targetDate;
+      state.tab = 'ledger';
+      renderAll();
+      showToast('已记下 ' + records.length + ' 笔，共 ' + L.formatMoney(totalCents));
+    }).catch(function (err) {
+      console.error(err);
+      if (saveBtn) saveBtn.disabled = false;
+      showToast('保存失败，请重试');
+    });
   }
 
   /* ============================================================
    * 备份面板
    * ============================================================ */
 
+  let migrateState = { url: '', busy: false, error: '', cleanup: null };
+
+  function cancelMigration() {
+    if (migrateState.cleanup) {
+      try { migrateState.cleanup(); } catch (err) { /* ignore */ }
+    }
+    migrateState.cleanup = null;
+    migrateState.busy = false;
+  }
+
   function openBackupSheet() {
     if (activeSheet) return;
     lastFocusedBeforeSheet = document.activeElement;
     sheetDraft = null;
     exporting = false;
+    cancelMigration();
+    migrateState = { url: '', busy: false, error: '', cleanup: null };
     const html = '<section class="sheet sheet--backup" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">' +
       '<div class="sheet-grip" aria-hidden="true"></div>' +
       '<div class="sheet-head">' +
@@ -2155,7 +2975,7 @@
       '</div>' +
       '<div class="sheet-body" id="backupBody">' + backupBodyHTML() + '</div>' +
     '</section>';
-    createSheet(html, { type: 'backup' });
+    createSheet(html, { type: 'backup', cleanupExtra: cancelMigration });
   }
 
   function backupBodyHTML() {
@@ -2187,7 +3007,18 @@
 
     const exportLabel = exporting ? '正在准备备份…' : '导出全部数据';
     const exportBtn = '<button class="btn btn-primary btn-block" type="button" data-action="backup-export" id="exportBtn"' + (exporting ? ' disabled' : '') + '>' + ICONS.export + '<span>' + exportLabel + '</span></button>';
-    const importBtn = '<button class="btn btn-outline btn-block" type="button" data-action="backup-import" id="importBtn"' + (exporting ? ' disabled' : '') + '>' + ICONS.import + '<span>从备份文件恢复</span></button>';
+    const importBtn = '<button class="btn btn-outline btn-block" type="button" data-action="backup-import" id="importBtn"' + (exporting ? ' disabled' : '') + '>' + ICONS.import + '<span>从备份文件导入</span></button>';
+
+    const migrateHtml = '<div class="migrate-box" id="migrateBox">' +
+        '<p class="migrate-title">' + ICONS.shield + '<span>从旧版网址导入全部数据</span></p>' +
+        '<p class="helper-text">更新应用文件不会清空本机记录：账目和日记保存在浏览器本地数据库里，不在应用文件中。如果你之前在另一个网址用过朝夕记（比如换了新网址），在下面填入旧网址，可以一键把旧版本里的账目、日记（含录音）全部读过来，再选择合并或覆盖。</p>' +
+        '<div class="migrate-row">' +
+          '<input class="text-input migrate-input" id="migrateUrlInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://旧网址/zhixi/" value="' + escapeHtml(migrateState.url) + '" aria-label="旧版本的网址">' +
+          '<button class="btn btn-primary migrate-btn" type="button" data-action="backup-migrate" id="migrateBtn"' + (migrateState.busy ? ' disabled' : '') + '>' + (migrateState.busy ? '读取中…' : '一键导入') + '</button>' +
+        '</div>' +
+        (migrateState.busy ? '<p class="migrate-progress" id="migrateProgress">正在连接旧版本并读取数据…请保持这个页面打开</p>' : '') +
+        (migrateState.error ? '<p class="migrate-error" id="migrateError" role="alert">' + escapeHtml(migrateState.error) + '</p>' : '') +
+      '</div>';
 
     return '<div class="backup-status' + (st.overdue ? ' is-warn' : '') + '">' +
         '<span class="backup-status-icon" aria-hidden="true">' + icon + '</span>' +
@@ -2200,15 +3031,18 @@
       '</div>' +
       '<div class="backup-actions">' +
         importBtn +
-        '<p class="helper-text">选择之前导出的备份文件来恢复。导入会覆盖本机现有的全部数据，选择文件后还会再次确认。</p>' +
+        '<p class="helper-text">选择之前导出的备份文件（包括旧版本导出的文件）来导入。本机已有数据时可以选择「合并导入」（保留本机记录、补充旧数据）或「覆盖恢复」；选择文件后还会再次确认。</p>' +
       '</div>' +
-      '<div class="note-box">' + ICONS.lock + '<span>数据只保存在这台手机的本地存储里。删除主屏幕上的应用、清除 Safari 网站数据，都会清空本机记录，请定期把备份文件存到安全的地方。</span></div>';
+      migrateHtml +
+      '<div class="note-box">' + ICONS.lock + '<span>数据只保存在这台手机的本地存储里。删除主屏幕上的应用、清除 Safari 网站数据、换到另一个网址，都会看不到原来的记录；请定期导出备份，或用上面的旧版导入找回数据。</span></div>';
   }
 
   function refreshBackupSheet() {
     if (!activeSheet || activeSheet.type !== 'backup') return;
     const body = activeSheet.overlay.querySelector('#backupBody');
     if (!body) return;
+    const urlInput = body.querySelector('#migrateUrlInput');
+    if (urlInput) migrateState.url = urlInput.value;
     const scrollTop = body.scrollTop;
     body.innerHTML = backupBodyHTML();
     body.scrollTop = scrollTop;
@@ -2317,21 +3151,58 @@
       return;
     }
 
+    confirmImportData(res, '');
+  }
+
+  /**
+   * 展示导入确认：本机已有数据时提供「合并导入」（默认）与「覆盖并恢复」两种方式；
+   * 本机还是空的时直接导入即可。
+   */
+  function confirmImportData(res, sourceLabel) {
     const backupTime = res.exportedAtMs ? L.formatDateTime(res.exportedAtMs) : '未知时间';
+    const incomingText = res.expenses.length + ' 笔账目、' + res.diaries.length + ' 篇日记';
+    const localCount = state.expenses.length + state.diaries.length;
+    const items = [];
+    if (res.expenses.length) items.push(res.expenses.length + ' 笔账目');
+    if (res.diaries.length) items.push(res.diaries.length + ' 篇日记');
+    const incomingBrief = items.length ? items.join('、') : '0 条记录';
+
+    if (!localCount) {
+      openDialog({
+        title: sourceLabel ? '导入旧版本的数据？' : '导入这份备份？',
+        message: (sourceLabel ? '来源：' + sourceLabel + '\n' : '') +
+          '导出时间：' + backupTime + '\n' +
+          '将导入 ' + incomingBrief + '，本机目前还没有记录。',
+        confirmLabel: '导入',
+        cancelLabel: '取消',
+        onConfirm: function () { return applyImport(res, 'overwrite', sourceLabel); }
+      });
+      return;
+    }
+
     openDialog({
-      title: '用备份覆盖当前数据？',
-      message: '备份时间：' + backupTime + '\n' +
-        '将导入 ' + res.expenses.length + ' 笔账目、' + res.diaries.length + ' 篇日记，并覆盖本机现有的 ' +
-        state.expenses.length + ' 笔账目、' + state.diaries.length + ' 篇日记。\n' +
-        '此操作无法撤销，建议先导出一份当前备份。',
-      confirmLabel: '覆盖并恢复',
+      title: sourceLabel ? '导入旧版本的数据？' : '导入这份备份？',
+      message: (sourceLabel ? '来源：' + sourceLabel + '\n' : '') +
+        '导出时间：' + backupTime + '\n' +
+        '待导入：' + incomingBrief + '；本机现有：' + state.expenses.length + ' 笔账目、' + state.diaries.length + ' 篇日记。\n\n' +
+        '合并导入：保留本机现有数据，把旧数据里没有的记录补进来（同一条记录以较新的为准），适合更新后找回旧数据。\n' +
+        '覆盖并恢复：用这份数据替换本机全部记录，无法撤销。',
+      confirmLabel: '合并导入',
+      altLabel: '覆盖并恢复',
+      altDanger: true,
       cancelLabel: '取消',
-      danger: true,
-      onConfirm: function () { return restoreBackup(res); }
+      onConfirm: function () { return applyImport(res, 'merge', sourceLabel); },
+      onAlt: function () { return applyImport(res, 'overwrite', sourceLabel); }
     });
   }
 
-  async function restoreBackup(res) {
+  function applyImport(res, mode, sourceLabel) {
+    if (mode === 'merge') return mergeImport(res, sourceLabel);
+    return restoreBackup(res, sourceLabel);
+  }
+
+  /** 覆盖恢复：用导入的数据替换本机全部记录 */
+  async function restoreBackup(res, sourceLabel) {
     try {
       const now = Date.now();
       const lastBackup = res.exportedAtMs && res.exportedAtMs > 0 ? Math.min(res.exportedAtMs, now) : now;
@@ -2350,11 +3221,141 @@
 
       renderAll();
       refreshBackupSheet();
-      showToast('已恢复 ' + res.expenses.length + ' 笔账目、' + res.diaries.length + ' 篇日记');
+      showToast((sourceLabel ? '已从旧版本导入' : '已恢复') + ' ' + res.expenses.length + ' 笔账目、' + res.diaries.length + ' 篇日记');
     } catch (err) {
       console.error(err);
       showToast('恢复失败，原有数据未改动');
     }
+  }
+
+  /** 合并导入：保留本机现有记录，只把旧数据里没有的补进来（同一条记录取较新的） */
+  async function mergeImport(res, sourceLabel) {
+    try {
+      const now = Date.now();
+      const merged = L.mergeBackups(
+        { expenses: state.expenses, diaries: state.diaries },
+        { expenses: res.expenses, diaries: res.diaries }
+      );
+      const importedAt = res.exportedAtMs && res.exportedAtMs > 0 ? Math.min(res.exportedAtMs, now) : now;
+      const firstUseAt = state.meta.firstUseAt || now;
+      const lastBackupAt = Math.max(Number(state.meta.lastBackupAt) || 0, importedAt) || importedAt;
+      await idbReplaceAll(merged.expenses, merged.diaries, { firstUseAt: firstUseAt, lastBackupAt: lastBackupAt });
+
+      state.expenses = merged.expenses.slice();
+      state.diaries = merged.diaries.slice();
+      state.meta.firstUseAt = firstUseAt;
+      state.meta.lastBackupAt = lastBackupAt;
+      state.today = L.todayStr();
+
+      renderAll();
+      refreshBackupSheet();
+      const es = merged.stats.expenses;
+      const ds = merged.stats.diaries;
+      const parts = [];
+      if (es.added || ds.added) parts.push('新增 ' + es.added + ' 笔账目、' + ds.added + ' 篇日记');
+      if (es.updated || ds.updated) parts.push('更新 ' + es.updated + ' 笔账目、' + ds.updated + ' 篇日记');
+      if (!parts.length) parts.push('没有新记录，本机已是最新');
+      showToast((sourceLabel ? '已从旧版本合并导入：' : '已合并导入：') + parts.join('，'));
+    } catch (err) {
+      console.error(err);
+      showToast('导入失败，原有数据未改动');
+    }
+  }
+
+  /* ---------- 从旧版网址一键迁移（旧版本里的 migrate.html 读取它的本地数据库并发回本页） ---------- */
+
+  function normalizeMigrateBase(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return { error: '请先填写旧版本的网址。' };
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+      // 没写协议头时：本页是 http、或填的是本机 / 局域网地址，就默认 http，其余默认 https
+      const local = /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(s);
+      s = (location.protocol === 'http:' || local ? 'http://' : 'https://') + s;
+    }
+    let u;
+    try { u = new URL(s); }
+    catch (err) { return { error: '网址格式不对，例如：https://xingxingsu116-ops.github.io/zhixi/' }; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return { error: '只支持 http 或 https 开头的网址。' };
+    let path = u.pathname || '/';
+    if (/\/index\.html?$/i.test(path)) path = path.replace(/index\.html?$/i, '');
+    if (!path.endsWith('/')) path += '/';
+    return { base: u.origin + path, origin: u.origin };
+  }
+
+  function handleMigrationPayload(payload, base) {
+    migrateState.busy = false;
+    const res = L.validateBackup(payload);
+    if (!res.ok) {
+      migrateState.error = '旧版本里的数据无法读取：' + res.error;
+      refreshBackupSheet();
+      return;
+    }
+    if (!res.expenses.length && !res.diaries.length) {
+      migrateState.error = '旧版本（' + base + '）里没有读到任何账目或日记。如果旧版本刚更新、数据还没同步过去，请先用旧版本记一笔再试。';
+      refreshBackupSheet();
+      return;
+    }
+    confirmImportData(res, '旧版本（' + base + '）');
+  }
+
+  function handleMigrate() {
+    if (!activeSheet || activeSheet.type !== 'backup' || migrateState.busy) return;
+    const input = activeSheet.overlay.querySelector('#migrateUrlInput');
+    if (input) migrateState.url = input.value;
+    const norm = normalizeMigrateBase(migrateState.url);
+    if (norm.error) {
+      migrateState.error = norm.error;
+      refreshBackupSheet();
+      return;
+    }
+    const currentBase = new URL('./', location.href).href;
+    if (norm.base === currentBase) {
+      migrateState.error = '这就是当前正在使用的网址，数据已经在本机了，不需要迁移。';
+      refreshBackupSheet();
+      return;
+    }
+    const migrateUrl = norm.base + 'migrate.html';
+
+    cancelMigration();
+    migrateState.busy = true;
+    migrateState.error = '';
+    refreshBackupSheet();
+
+    let finished = false;
+    let iframe = null;
+    let timer = null;
+    function cleanup() {
+      window.removeEventListener('message', onMessage);
+      if (timer) { window.clearTimeout(timer); timer = null; }
+      if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      iframe = null;
+      migrateState.busy = false;
+      migrateState.cleanup = null;
+    }
+    function onMessage(ev) {
+      if (finished) return;
+      if (ev.origin !== norm.origin) return;
+      const data = ev.data;
+      if (!data || typeof data !== 'object' || data.type !== 'zhixi-migrate-payload') return;
+      finished = true;
+      cleanup();
+      handleMigrationPayload(data.payload, norm.base);
+    }
+    migrateState.cleanup = cleanup;
+    window.addEventListener('message', onMessage);
+    iframe = document.createElement('iframe');
+    iframe.className = 'migrate-frame';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.tabIndex = -1;
+    iframe.src = migrateUrl;
+    document.body.appendChild(iframe);
+    timer = window.setTimeout(function () {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      migrateState.error = '没能从旧网址读到数据。请确认：① 旧网址现在还能打开；② 旧版本已经更新到带「一键迁移」的版本（直接打开「' + migrateUrl + '」能看到迁移页面）。如果旧网址打不开或版本太旧，可以打开旧版本里的「数据备份 → 导出全部数据」，再回到这里用上面的「从备份文件导入」。';
+      refreshBackupSheet();
+    }, 15000);
   }
 
   /* ============================================================
@@ -2477,6 +3478,9 @@
         break;
       case 'backup-import':
         triggerImport();
+        break;
+      case 'backup-migrate':
+        handleMigrate();
         break;
       case 'quick-date':
         setExpenseDateQuick(Number(el.dataset.offset));

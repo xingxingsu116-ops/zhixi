@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#26211C">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>朝夕记 · 旧版数据迁移</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F5F0E6; --surface: #FFFCF6; --surface-2: #F6F0E5;
+      --ink: #27221C; --ink-2: #6F665A; --line: rgba(52, 40, 26, 0.12);
+      --accent: #C2472B; --accent-ink: #AC3B23; --accent-soft: #FBE6DC; --on-accent: #FFF8EC;
+      --ok: #1F7A4A; --warn-bg: #FCEFD2; --warn-ink: #6B4A0B; --warn-line: #EAD39E;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #15130F; --surface: #221F1B; --surface-2: #2B2721;
+        --ink: #F4EEE3; --ink-2: #B5AB9C; --line: rgba(255, 240, 220, 0.12);
+        --accent: #E76F50; --accent-ink: #F29A80; --accent-soft: rgba(231, 111, 80, 0.16); --on-accent: #FFF8EC;
+        --ok: #6FCB97; --warn-bg: #382C15; --warn-ink: #F3D58D; --warn-line: #514020;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      padding: 28px 18px calc(28px + env(safe-area-inset-bottom));
+      background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      font-size: 15px; line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      max-width: 460px; margin: 0 auto;
+      padding: 22px 20px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(72, 50, 26, 0.08);
+    }
+    .seal {
+      width: 46px; height: 46px; margin-bottom: 12px;
+      display: grid; place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(140deg, #C0462A 0%, #9C301A 100%);
+      color: #FFF8EC;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: 22px; font-weight: 700;
+    }
+    h1 { margin: 0 0 4px; font-size: 21px; font-weight: 700; letter-spacing: 0.02em; }
+    .sub { margin: 0 0 16px; font-size: 12.5px; color: var(--ink-2); }
+    .summary {
+      margin: 0 0 14px; padding: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      font-size: 15px; font-weight: 600;
+    }
+    .summary.is-ok { color: var(--ok); }
+    .summary.is-warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+    .summary small { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+    .status {
+      margin: 0 0 14px; padding: 11px 13px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-size: 13px; line-height: 1.6;
+    }
+    .status[hidden] { display: none; }
+    .btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 48px; margin-top: 10px;
+      border-radius: 15px;
+      font: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.03em;
+      text-decoration: none; cursor: pointer;
+      border: 0;
+    }
+    .btn-primary { background: linear-gradient(140deg, #C0462A 0%, #9C301A 100%); color: #FFF8EC; }
+    .btn-outline { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
+    .btn:disabled { opacity: 0.5; }
+    .steps { margin: 14px 2px 0; padding-left: 20px; font-size: 12.5px; line-height: 1.8; color: var(--ink-2); }
+    .steps li { margin-bottom: 2px; }
+    .foot { margin: 14px 2px 0; font-size: 11.5px; line-height: 1.65; color: var(--ink-2); }
+    .frame-mode .page-only { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="seal" aria-hidden="true">记</div>
+    <h1>旧版数据迁移</h1>
+    <p class="sub">朝夕记 · 从旧版本的本地数据里读取账目和日记</p>
+
+    <p class="summary" id="summary">正在读取旧版本的数据…</p>
+    <p class="status" id="status" hidden></p>
+
+    <button class="btn btn-primary" id="downloadBtn" type="button" hidden>下载旧版备份文件（.json）</button>
+    <button class="btn btn-outline" id="copyBtn" type="button" hidden>复制备份内容</button>
+
+    <div class="page-only">
+      <ol class="steps">
+        <li>如果是从新版本的「数据备份 → 从旧版网址导入全部数据」打开的，本页会自动把数据发回新版本，按提示确认导入即可。</li>
+        <li>如果是自己在浏览器里打开本页：先点「下载旧版备份文件」，然后打开新版本的朝夕记 → 右上角盾牌 →「从备份文件导入」→ 选择刚下载的文件。</li>
+        <li>旧版本里的账目、日记和录音都会一并带上；数据只在本机读取，不会上传到任何服务器。</li>
+      </ol>
+    </div>
+
+    <p class="foot">这个页面只读取本网址下朝夕记的本地数据库（zhixi-db），不会修改或删除旧版本里的任何数据。</p>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var MAX_CENTS = 9999999999;
+    var DIARY_MAX_LEN = 20000;
+    var CATEGORY_KEYS = ['food', 'transport', 'shopping', 'housing', 'gas', 'telecom', 'medical', 'study', 'entertainment', 'social', 'other'];
+    var summaryEl = document.getElementById('summary');
+    var statusEl = document.getElementById('status');
+    var downloadBtn = document.getElementById('downloadBtn');
+    var copyBtn = document.getElementById('copyBtn');
+    var embedded = false;
+    try { embedded = window.parent && window.parent !== window; } catch (err) { embedded = false; }
+    if (embedded) document.body.classList.add('frame-mode');
+
+    function setSummary(text, kind, small) {
+      summaryEl.className = 'summary' + (kind ? ' is-' + kind : '');
+      summaryEl.textContent = text;
+      if (small) {
+        var s = document.createElement('small');
+        s.textContent = small;
+        summaryEl.appendChild(s);
+      }
+    }
+    function setStatus(text) {
+      if (!text) { statusEl.hidden = true; statusEl.textContent = ''; return; }
+      statusEl.hidden = false;
+      statusEl.textContent = text;
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function isValidDateStr(str) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str == null ? '' : str));
+      if (!m) return false;
+      var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+      var dt = new Date(y, mo - 1, d, 12);
+      return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+    }
+    function dateStrFromTs(ms) {
+      var d = new Date(ms);
+      if (Number.isNaN(d.getTime())) d = new Date();
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+
+    function pickExpense(e) {
+      if (!e || typeof e !== 'object') return null;
+      if (typeof e.id !== 'string' || !e.id || e.id.length > 100) return null;
+      if (!Number.isInteger(e.amountCents) || e.amountCents <= 0 || e.amountCents > MAX_CENTS) return null;
+      if (!isValidDateStr(e.date)) return null;
+      var createdAt = Number(e.createdAt);
+      if (!Number.isFinite(createdAt) || createdAt <= 0) return null;
+      var updatedAt = Number(e.updatedAt);
+      if (!Number.isFinite(updatedAt) || updatedAt <= 0) updatedAt = createdAt;
+      var category = CATEGORY_KEYS.indexOf(e.category) !== -1 ? e.category : 'other';
+      var purpose = typeof e.purpose === 'string' ? e.purpose.slice(0, 200) : '';
+      return { id: e.id, amountCents: e.amountCents, purpose: purpose, category: category, date: e.date, createdAt: createdAt, updatedAt: updatedAt };
+    }
+
+    function pickDiary(d) {
+      if (!d || typeof d !== 'object') return null;
+      if (typeof d.id !== 'string' || !d.id || d.id.length > 100) return null;
+      var createdAt = Number(d.createdAt);
+      if (!Number.isFinite(createdAt) || createdAt <= 0) return null;
+      var updatedAt = Number(d.updatedAt);
+      if (!Number.isFinite(updatedAt) || updatedAt <= 0) updatedAt = createdAt;
+      var content = (typeof d.content === 'string' ? d.content : '').replace(/\r\n/g, '\n').trim();
+      if (content.length > DIARY_MAX_LEN) content = content.slice(0, DIARY_MAX_LEN);
+      var audio = null;
+      if (d.audio && typeof d.audio === 'object') {
+        var mime = typeof d.audio.mime === 'string' ? d.audio.mime : '';
+        var data = typeof d.audio.data === 'string' ? d.audio.data : '';
+        if (/^audio\/[a-z0-9.+-]+$/i.test(mime) && mime.length <= 60 &&
+            data.length >= 8 && data.length <= 40000000 && /^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+          var dur = Number(d.audio.duration);
+          audio = { mime: mime, data: data, duration: Number.isFinite(dur) && dur >= 0 ? Math.round(dur * 100) / 100 : 0 };
+        }
+      }
+      if (!content && !audio) return null;
+      var date = isValidDateStr(d.date) ? d.date : dateStrFromTs(createdAt);
+      var out = { id: d.id, content: content, date: date, createdAt: createdAt, updatedAt: updatedAt };
+      if (audio) out.audio = audio;
+      return out;
+    }
+
+    function openDb() {
+      return new Promise(function (resolve) {
+        var req;
+        try { req = indexedDB.open('zhixi-db'); }
+        catch (err) { resolve(null); return; }
+        var absent = false;
+        req.onupgradeneeded = function () {
+          // 数据库原本不存在时，open 会新建一个空库；立刻中止，避免留下无用的空数据库
+          absent = true;
+          try { req.transaction.abort(); } catch (err) { /* ignore */ }
+        };
+        req.onsuccess = function () {
+          var db = req.result;
+          if (absent) { try { db.close(); } catch (err) { /* ignore */ } resolve(null); return; }
+          resolve(db);
+        };
+        req.onerror = function () { resolve(null); };
+        req.onblocked = function () { resolve(null); };
+      });
+    }
+
+    function readStore(db, store) {
+      return new Promise(function (resolve) {
+        var has = false;
+        try { has = db.objectStoreNames.contains(store); } catch (err) { has = false; }
+        if (!has) { resolve([]); return; }
+        try {
+          var r = db.transaction(store, 'readonly').objectStore(store).getAll();
+          r.onsuccess = function () { resolve(r.result || []); };
+          r.onerror = function () { resolve([]); };
+        } catch (err) { resolve([]); }
+      });
+    }
+
+    function readAllData() {
+      return openDb().then(function (db) {
+        if (!db) return { expenses: [], diaries: [] };
+        return Promise.all([readStore(db, 'expenses'), readStore(db, 'diaries')]).then(function (results) {
+          try { db.close(); } catch (err) { /* ignore */ }
+          var expenses = [];
+          var expenseIds = {};
+          (results[0] || []).forEach(function (raw) {
+            var e = pickExpense(raw);
+            if (!e || expenseIds[e.id]) return;
+            expenseIds[e.id] = true;
+            expenses.push(e);
+          });
+          var diaries = [];
+          var diaryIds = {};
+          (results[1] || []).forEach(function (raw) {
+            var d = pickDiary(raw);
+            if (!d || diaryIds[d.id]) return;
+            diaryIds[d.id] = true;
+            diaries.push(d);
+          });
+          return { expenses: expenses, diaries: diaries };
+        });
+      }).catch(function () { return { expenses: [], diaries: [] }; });
+    }
+
+    function buildPayload(data, exportedAt) {
+      return {
+        format: 'zhixi-backup',
+        version: 1,
+        app: '朝夕记',
+        exportedAt: new Date(exportedAt).toISOString(),
+        counts: { expenses: data.expenses.length, diaries: data.diaries.length },
+        data: { expenses: data.expenses, diaries: data.diaries }
+      };
+    }
+
+    function downloadJson(payload) {
+      var json = JSON.stringify(payload, null, 2);
+      var d = new Date();
+      var filename = '朝夕记-旧版备份-' + dateStrFromTs(d.getTime()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+      var blob = new Blob([json], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      window.setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 30000);
+    }
+
+    function copyJson(payload) {
+      var json = JSON.stringify(payload);
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = json;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        document.body.removeChild(ta);
+        setStatus(ok ? '已复制备份内容，可以粘贴到备忘录里保存。' : '复制失败，请改用「下载旧版备份文件」。');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(json).then(function () {
+          setStatus('已复制备份内容，可以粘贴到备忘录里保存。');
+        }).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    readAllData().then(function (data) {
+      var n = data.expenses.length;
+      var m = data.diaries.length;
+      var withAudio = data.diaries.filter(function (d) { return !!d.audio; }).length;
+      var payload = buildPayload(data, Date.now());
+      var text = '找到 ' + n + ' 笔账目、' + m + ' 篇日记' + (withAudio ? '（其中 ' + withAudio + ' 条带录音）' : '');
+      var small = '来自本网址：' + location.origin + (location.pathname.replace(/migrate\.html$/, '') || '/');
+
+      if (!n && !m) {
+        setSummary('这个网址的朝夕记里没有找到账目或日记', 'warn', small);
+        if (embedded) setStatus('已把结果告诉新版本：旧网址里没有读到数据。如果旧版本刚换到新版本、数据还没同步过去，请先打开旧版本确认能看到记录后再试。');
+        return;
+      }
+
+      setSummary(text, 'ok', small);
+      downloadBtn.hidden = false;
+      copyBtn.hidden = false;
+      downloadBtn.addEventListener('click', function () { downloadJson(payload); });
+      copyBtn.addEventListener('click', function () { copyJson(payload); });
+
+      var message = { type: 'zhixi-migrate-payload', payload: payload, source: location.href };
+      var sent = false;
+      try {
+        if (window.opener && window.opener !== window) { window.opener.postMessage(message, '*'); sent = true; }
+      } catch (err) { /* ignore */ }
+      try {
+        if (window.parent && window.parent !== window) { window.parent.postMessage(message, '*'); sent = true; }
+      } catch (err) { /* ignore */ }
+      if (embedded) {
+        setStatus(sent ? '已把数据发给新版本的朝夕记，请回到刚才的页面确认导入。' : '没能把数据发给新版本，请点「下载旧版备份文件」，再到新版本的「从备份文件导入」里选择这个文件。');
+      } else if (window.opener && window.opener !== window) {
+        setStatus(sent ? '已把数据发给新版本的朝夕记，请回到刚才的页面确认导入；也可以下载备份文件留存。' : '请点「下载旧版备份文件」，再到新版本里导入。');
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

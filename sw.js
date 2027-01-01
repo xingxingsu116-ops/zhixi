@@ -2,10 +2,11 @@
    首次打开时缓存全部静态资源，之后联网、断网都能正常打开。
    修改了 app 目录里的文件后，请把 CACHE_VERSION 加一，让旧缓存自动更新。 */
 
-const CACHE_VERSION = 'zhixi-v5';
+const CACHE_VERSION = 'zhixi-v6';
 const APP_SHELL = [
   './',
   './index.html',
+  './migrate.html',
   './css/style.css',
   './js/logic.js',
   './js/parser.js',

@@ -10,7 +10,10 @@
   'use strict';
 
   const MAX_CENTS = 9999999999;
-  const CATEGORY_FALLBACK = { food: '餐饮', transport: '交通', shopping: '购物', study: '学习', entertainment: '娱乐', other: '其他' };
+  const CATEGORY_FALLBACK = {
+    food: '餐饮', transport: '交通', shopping: '购物', housing: '房租水电', gas: '燃气',
+    telecom: '通讯', medical: '医疗', study: '学习', entertainment: '娱乐', social: '人情', other: '其他'
+  };
 
   /* ---------- 文本规范化 ---------- */
 
